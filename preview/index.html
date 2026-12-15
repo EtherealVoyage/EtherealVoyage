@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EtherealVoyage · GitHub Profile 动态小样对比预览</title>
+  <title>EtherealVoyage · 方案 B 水波动效幅度测试预览</title>
   <style>
     :root {
       --page-bg: #0d1117;
@@ -115,8 +115,8 @@
 <body>
   <div class="toolbar">
     <div>
-      <h1>EtherealVoyage · 3 版动态点阵小样预览</h1>
-      <p>模拟 GitHub 个人主页实际宽度（900px 桌面 / 420px 手机）及深浅色页面背景</p>
+      <h1>EtherealVoyage · 方案 B 真实行进水波动效测试</h1>
+      <p>已去掉右下角落款 · 采用 Gerstner 椭圆轨道与连续相位滚过，对比三档涌动幅度</p>
     </div>
     <div class="controls">
       <button id="btn-dark" class="active" onclick="setTheme('dark')">GitHub 深色页</button>
@@ -128,43 +128,41 @@
 
   <div class="section">
     <div class="section-head">
-      <h2>方案 A · 斜向流光点阵（Halftone Ribbon）</h2>
-      <span>贴近你发的参考截图：左下至右上微方块光带 + 极克制暗暖边缘</span>
+      <h2>B1 · 轻柔潮汐（Gentle Swell）</h2>
+      <span>前景波幅 ±10.5px · 6.4s 舒缓推进 · 最克制安静</span>
     </div>
-    <div class="stage" data-variant="ribbon">
-      <img src="../assets/preview-ribbon-wide.svg" alt="方案 A 预览" />
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="section-head">
-      <h2>方案 B · 漂浮 3D 点阵海浪（Dot-Matrix Ocean Wave）</h2>
-      <span>呼应 EtherealVoyage：3D 透视投影点阵波浪曲面，近亮远暗缓缓起伏</span>
-    </div>
-    <div class="stage" data-variant="ocean">
-      <img src="../assets/preview-ocean-wide.svg" alt="方案 B 预览" />
+    <div class="stage" data-variant="ocean-gentle">
+      <img src="../assets/preview-ocean-gentle-wide.svg" alt="B1 轻柔潮汐预览" />
     </div>
   </div>
 
   <div class="section">
     <div class="section-head">
-      <h2>方案 C · 静谧潮汐地形（Minimal Tidal Contour）</h2>
-      <span>极简美术馆气质：大片纯黑留白 + 右侧缓慢呼吸的微点潮汐等高带</span>
+      <h2>B2 · 真实涌浪（Rolling Ocean · 当前默认）</h2>
+      <span>前景波幅 ±16px · 5.0s 流畅滚动 · 波峰亮白波谷深灰依次推过</span>
     </div>
-    <div class="stage" data-variant="contour">
-      <img src="../assets/preview-contour-wide.svg" alt="方案 C 预览" />
+    <div class="stage" data-variant="ocean-rolling">
+      <img src="../assets/preview-ocean-rolling-wide.svg" alt="B2 真实涌浪预览" />
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>B3 · 双波交错（Cross-Swell Waves）</h2>
+      <span>前景波幅 ±17.5px · 4.6s 主波叠加斜向错频次波 · 更有深海层次</span>
+    </div>
+    <div class="stage" data-variant="ocean-cross">
+      <img src="../assets/preview-ocean-cross-wide.svg" alt="B3 双波交错预览" />
     </div>
   </div>
 
   <script>
-    let currentViewport = 'wide';
     function setTheme(mode) {
       document.body.classList.toggle('light', mode === 'light');
       document.getElementById('btn-dark').classList.toggle('active', mode === 'dark');
       document.getElementById('btn-light').classList.toggle('active', mode === 'light');
     }
     function setViewport(mode) {
-      currentViewport = mode;
       document.getElementById('btn-wide').classList.toggle('active', mode === 'wide');
       document.getElementById('btn-narrow').classList.toggle('active', mode === 'narrow');
       document.querySelectorAll('.stage').forEach((el) => {

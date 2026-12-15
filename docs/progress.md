@@ -5,7 +5,7 @@
 
 | 编号 | 验收项 | 当前状态 | 客观证据（提交号 / 校验结果） |
 | --- | --- | --- | --- |
-| A1 | 视觉选型与水波动效测试 | 已自测 | 提交 `7b56cbe`；根除“静态假山导致高的永远高、低的永远低”，复刻 Three.js `webgl_points_waves` / Framer 粒子丝带的双波干涉架构（平整 `y=0` 基准面 + 两层嵌套纯正弦位移/点径缩放/明暗呼吸，前景峰谷完整翻转落差 `72.7~90.9px`），在 `preview/index.html` 提供三款模板对照 |
+| A1 | 视觉选型与水波动效测试 | 已实测通过 | Warren 在浏览器实测提交 `7b56cbe` 的三款双波干涉方案后，正式拍板选定**方案 3（`ocean-horizon` · 深海慢镜宽幅巨浪）** |
 | A2 | 排版与文案准确 | 已自测 | 提交 `7b56cbe`；全部版本无 `— C. G. Jung` 落款，`verify.mjs` 与独立只读审查核验署名及完整 Slogan 存在 |
 | A3 | GitHub 深/浅背景兼容 | 已自测 | 提交 `7b56cbe`；固定深黑圆角卡片 + 极细描边，支持预览页切换深/浅背景核对 |
 | A4 | 窄屏移动端适配 | 已自测 | 提交 `7b56cbe`；同步输出 `420px` 窄版 SVG 且极端波峰波谷均零裁切 |
@@ -20,11 +20,17 @@
 - **2026-12-15 · 鼠标跟随互动技术边界**：Framer Strand 模板的鼠标波纹互动依赖 WebGL/Three.js 与鼠标事件；GitHub 主页 `README.md` 通过 `<img>` 沙箱渲染 SVG，彻底禁止 JS 且接收不到鼠标坐标，因此 README 内无法实现鼠标跟随。若需该效果，必须另建免费 GitHub Pages 独立网页（`etherealvoyage.github.io`）并由 README 卡片点击跳转。
 
 ## 3. 当前进展与下一步
-- 当前进展：已在 `preview/index.html` 生成三款复刻自业界经典模板的双波干涉 3D 粒子海浪（`ocean-silk` Framer 丝绸流带波 / `ocean-threejs` Three.js 官方粒子海 / `ocean-horizon` 深海慢镜宽幅巨浪），通过 `scripts/build.ps1` 校验与独立只读审查。
-- 下一步：待 Warren 刷新 `preview/index.html` 挑选最满意的一款（或微调视角/速度/起伏幅度）。
+- 当前进展：Warren 已在浏览器实测确认采用**方案 3（`ocean-horizon` · 深海慢镜宽幅巨浪）**（当前 `data/config.json` 仍停留在挑款状态 `activeVariant: "ocean-silk"`、`generatePreviewVariants: true`）。
+- 下一步（新对话收尾定稿流程）：
+  1. 切换 `data/config.json` 为 `activeVariant: "ocean-horizon"` 且 `generatePreviewVariants: false`，清理临时预览小样，仅输出正式产物 `assets/hero-wide.svg` 与 `assets/hero-narrow.svg`（也可在 `scripts/render.mjs` 精简未选中的临时预设或保留配置干净结构）；
+  2. 将 `preview/index.html` 更新为正式定稿单卡验收页（直接指向 `../assets/hero-wide.svg` 与 `../assets/hero-narrow.svg`，保留 GitHub 深/浅色底与宽/窄屏切换）；
+  3. 同步更新 `docs/requirements.md` 定稿记录，运行 `pwsh -File scripts/build.ps1`（`BUILD_EXIT_CODE=0`）并做零背景只读子代理终审，提交至 `feature/initial-profile`；
+  4. 向 Warren 汇报定稿结果，并按红灯护栏逐项请示：① 字体保持当前零依赖系统无衬线栈还是申请安装 `opentype.js` 固化轮廓；② 授权合并 `main` 并配置/推送至 GitHub 同名仓库 `EtherealVoyage/EtherealVoyage` 完成 `A6` 线上实测；③ 上线后再决定是否另建 `etherealvoyage.github.io` 鼠标互动独立页。
 
 ## 4. 交接段（换窗覆盖更新）
-- 当前目标：待 Warren 在浏览器审阅 `preview/index.html` 的三款双波叠加粒子海浪后拍板定稿，清理临时预览小样并准备线上实测。
-- 已验证成果：基线 `0949a9f`、护栏与构建 `933d0ec`、双波干涉粒子海浪三款对照 `7b56cbe`；`pwsh -File scripts/build.ps1` 输出 `BUILD_EXIT_CODE=0`（8 张 SVG 体积 `46.85~81.15 KB`，点阵 `330~631` 点）；独立只读审查零阻塞通过。
+- 当前目标：按 Warren 拍板的**方案 3（`ocean-horizon` · 深海慢镜宽幅巨浪）**完成正式定稿收敛、清理挑款临时小样、通过终审校验，并引导完成上线前红灯确认与 GitHub 主页部署。
+- 已验证成果：基线 `0949a9f`、护栏与构建 `933d0ec`、双波干涉粒子海浪三款对照 `7b56cbe`（Warren 已实测选定 `ocean-horizon`）；`pwsh -File scripts/build.ps1` 输出 `BUILD_EXIT_CODE=0`；独立只读审查零阻塞通过。
+- 现场状态：分支 `feature/initial-profile`，工作树干净，尚未配置 `git remote`，无后台运行进程。
+- Warren 已授权范围：已确认采用方案 3（`ocean-horizon`），授权在 `feature/initial-profile` 分支内完成定稿配置切换、预览页收敛、渲染校验与文档更新；**未授权**安装任何 npm 包，**未授权**在未请示前改动 `main` 分支或执行 `git push`。
 - 现场状态：分支 `feature/initial-profile`，工作树干净，无后台运行进程。
 - Warren 已授权范围：仅授权在 `feature/initial-profile` 分支内迭代本地渲染脚本、配置与预览页；**未授权**安装任何 npm 包，**未授权**改动 `main` 分支或执行任何 `git push`。

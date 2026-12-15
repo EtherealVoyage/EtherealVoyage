@@ -1,0 +1,497 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="0 0 420 300" role="img" aria-label="EtherealVoyage — The privilege of a lifetime is to become who you truly are.">
+  <title>EtherealVoyage — The privilege of a lifetime is to become who you truly are.</title>
+  <defs>
+    <clipPath id="cardClip">
+      <rect x="0.5" y="0.5" width="419" height="299" rx="14"/>
+    </clipPath>
+    <radialGradient id="bgGlow" cx="66%" cy="44%" r="72%">
+      <stop offset="0%" stop-color="#0d1016"/>
+      <stop offset="100%" stop-color="#050608"/>
+    </radialGradient>
+    <radialGradient id="textShield" cx="18%" cy="84%" r="54%">
+      <stop offset="0%" stop-color="#050608" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#050608" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    .a0,.a1,.a2,.a3,.a4,.a5,.a6,.a7,.a8,.a9,.b0,.b1,.b2,.b3,.b4,.b5,.b6,.b7,.b8,.b9 { transform-origin: 0 0; }
+    
+    @keyframes w1d0 {
+      0%, 100% { transform: translateY(6.2px) scale(0.74); opacity: 0.48; }
+      50% { transform: translateY(-6.2px) scale(1.28); opacity: 1; }
+    }
+    @keyframes w2d0 {
+      0%, 100% { transform: translateY(4.3px) scale(0.8); opacity: 0.58; }
+      50% { transform: translateY(-4.3px) scale(1.22); opacity: 1; }
+    }
+    .a0 { animation: w1d0 8.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .b0 { animation: w2d0 6.3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes w1d1 {
+      0%, 100% { transform: translateY(7.1px) scale(0.74); opacity: 0.48; }
+      50% { transform: translateY(-7.1px) scale(1.28); opacity: 1; }
+    }
+    @keyframes w2d1 {
+      0%, 100% { transform: translateY(4.9px) scale(0.8); opacity: 0.58; }
+      50% { transform: translateY(-4.9px) scale(1.22); opacity: 1; }
+    }
+    .a1 { animation: w1d1 8.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .b1 { animation: w2d1 6.3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes w1d2 {
+      0%, 100% { transform: translateY(8.1px) scale(0.74); opacity: 0.48; }
+      50% { transform: translateY(-8.1px) scale(1.28); opacity: 1; }
+    }
+    @keyframes w2d2 {
+      0%, 100% { transform: translateY(5.6px) scale(0.8); opacity: 0.58; }
+      50% { transform: translateY(-5.6px) scale(1.22); opacity: 1; }
+    }
+    .a2 { animation: w1d2 8.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .b2 { animation: w2d2 6.3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes w1d3 {
+      0%, 100% { transform: translateY(9px) scale(0.74); opacity: 0.48; }
+      50% { transform: translateY(-9px) scale(1.28); opacity: 1; }
+    }
+    @keyframes w2d3 {
+      0%, 100% { transform: translateY(6.2px) scale(0.8); opacity: 0.58; }
+      50% { transform: translateY(-6.2px) scale(1.22); opacity: 1; }
+    }
+    .a3 { animation: w1d3 8.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .b3 { animation: w2d3 6.3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes w1d4 {
+      0%, 100% { transform: translateY(10px) scale(0.74); opacity: 0.48; }
+      50% { transform: translateY(-10px) scale(1.28); opacity: 1; }
+    }
+    @keyframes w2d4 {
+      0%, 100% { transform: translateY(6.9px) scale(0.8); opacity: 0.58; }
+      50% { transform: translateY(-6.9px) scale(1.22); opacity: 1; }
+    }
+    .a4 { animation: w1d4 8.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .b4 { animation: w2d4 6.3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes w1d5 {
+      0%, 100% { transform: translateY(10.9px) scale(0.74); opacity: 0.48; }
+      50% { transform: translateY(-10.9px) scale(1.28); opacity: 1; }
+    }
+    @keyframes w2d5 {
+      0%, 100% { transform: translateY(7.5px) scale(0.8); opacity: 0.58; }
+      50% { transform: translateY(-7.5px) scale(1.22); opacity: 1; }
+    }
+    .a5 { animation: w1d5 8.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .b5 { animation: w2d5 6.3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes w1d6 {
+      0%, 100% { transform: translateY(11.9px) scale(0.74); opacity: 0.48; }
+      50% { transform: translateY(-11.9px) scale(1.28); opacity: 1; }
+    }
+    @keyframes w2d6 {
+      0%, 100% { transform: translateY(8.2px) scale(0.8); opacity: 0.58; }
+      50% { transform: translateY(-8.2px) scale(1.22); opacity: 1; }
+    }
+    .a6 { animation: w1d6 8.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .b6 { animation: w2d6 6.3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes w1d7 {
+      0%, 100% { transform: translateY(12.8px) scale(0.74); opacity: 0.48; }
+      50% { transform: translateY(-12.8px) scale(1.28); opacity: 1; }
+    }
+    @keyframes w2d7 {
+      0%, 100% { transform: translateY(8.8px) scale(0.8); opacity: 0.58; }
+      50% { transform: translateY(-8.8px) scale(1.22); opacity: 1; }
+    }
+    .a7 { animation: w1d7 8.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .b7 { animation: w2d7 6.3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes w1d8 {
+      0%, 100% { transform: translateY(13.8px) scale(0.74); opacity: 0.48; }
+      50% { transform: translateY(-13.8px) scale(1.28); opacity: 1; }
+    }
+    @keyframes w2d8 {
+      0%, 100% { transform: translateY(9.5px) scale(0.8); opacity: 0.58; }
+      50% { transform: translateY(-9.5px) scale(1.22); opacity: 1; }
+    }
+    .a8 { animation: w1d8 8.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .b8 { animation: w2d8 6.3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes w1d9 {
+      0%, 100% { transform: translateY(14.7px) scale(0.74); opacity: 0.48; }
+      50% { transform: translateY(-14.7px) scale(1.28); opacity: 1; }
+    }
+    @keyframes w2d9 {
+      0%, 100% { transform: translateY(10.2px) scale(0.8); opacity: 0.58; }
+      50% { transform: translateY(-10.2px) scale(1.22); opacity: 1; }
+    }
+    .a9 { animation: w1d9 8.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .b9 { animation: w2d9 6.3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .p0{animation-delay:0s}.p1{animation-delay:-8.38s}.p2{animation-delay:-8.17s}.p3{animation-delay:-7.95s}.p4{animation-delay:-7.74s}.p5{animation-delay:-7.52s}.p6{animation-delay:-7.31s}.p7{animation-delay:-7.1s}.p8{animation-delay:-6.88s}.p9{animation-delay:-6.66s}.p10{animation-delay:-6.45s}.p11{animation-delay:-6.23s}.p12{animation-delay:-6.02s}.p13{animation-delay:-5.8s}.p14{animation-delay:-5.59s}.p15{animation-delay:-5.37s}.p16{animation-delay:-5.16s}.p17{animation-delay:-4.94s}.p18{animation-delay:-4.73s}.p19{animation-delay:-4.51s}.p20{animation-delay:-4.3s}.p21{animation-delay:-4.08s}.p22{animation-delay:-3.87s}.p23{animation-delay:-3.65s}.p24{animation-delay:-3.44s}.p25{animation-delay:-3.22s}.p26{animation-delay:-3.01s}.p27{animation-delay:-2.79s}.p28{animation-delay:-2.58s}.p29{animation-delay:-2.36s}.p30{animation-delay:-2.15s}.p31{animation-delay:-1.93s}.p32{animation-delay:-1.72s}.p33{animation-delay:-1.5s}.p34{animation-delay:-1.29s}.p35{animation-delay:-1.07s}.p36{animation-delay:-0.86s}.p37{animation-delay:-0.64s}.p38{animation-delay:-0.43s}.p39{animation-delay:-0.21s}
+    .q0{animation-delay:0s}.q1{animation-delay:-6.14s}.q2{animation-delay:-5.98s}.q3{animation-delay:-5.83s}.q4{animation-delay:-5.67s}.q5{animation-delay:-5.51s}.q6{animation-delay:-5.35s}.q7{animation-delay:-5.2s}.q8{animation-delay:-5.04s}.q9{animation-delay:-4.88s}.q10{animation-delay:-4.72s}.q11{animation-delay:-4.57s}.q12{animation-delay:-4.41s}.q13{animation-delay:-4.25s}.q14{animation-delay:-4.09s}.q15{animation-delay:-3.94s}.q16{animation-delay:-3.78s}.q17{animation-delay:-3.62s}.q18{animation-delay:-3.46s}.q19{animation-delay:-3.31s}.q20{animation-delay:-3.15s}.q21{animation-delay:-2.99s}.q22{animation-delay:-2.83s}.q23{animation-delay:-2.68s}.q24{animation-delay:-2.52s}.q25{animation-delay:-2.36s}.q26{animation-delay:-2.2s}.q27{animation-delay:-2.05s}.q28{animation-delay:-1.89s}.q29{animation-delay:-1.73s}.q30{animation-delay:-1.57s}.q31{animation-delay:-1.42s}.q32{animation-delay:-1.26s}.q33{animation-delay:-1.1s}.q34{animation-delay:-0.94s}.q35{animation-delay:-0.79s}.q36{animation-delay:-0.63s}.q37{animation-delay:-0.47s}.q38{animation-delay:-0.31s}.q39{animation-delay:-0.16s}
+    @media (prefers-reduced-motion: reduce) {
+      .a0,.a1,.a2,.a3,.a4,.a5,.a6,.a7,.a8,.a9,.b0,.b1,.b2,.b3,.b4,.b5,.b6,.b7,.b8,.b9 { animation-play-state: paused !important; }
+    }
+  </style>
+
+  <g clip-path="url(#cardClip)">
+    <rect width="420" height="300" fill="url(#bgGlow)"/>
+    <g fill="#ebf1fa">
+      <g transform="translate(154.2,101.1)" opacity="0.14"><g class="a0 p4"><circle class="b0 q2" r="0.88"/></g></g>
+      <g transform="translate(162.5,101.6)" opacity="0.2"><g class="a0 p5"><circle class="b0 q2" r="0.88"/></g></g>
+      <g transform="translate(170.8,102)" opacity="0.24"><g class="a0 p7"><circle class="b0 q2" r="0.89"/></g></g>
+      <g transform="translate(179.2,102.5)" opacity="0.28"><g class="a0 p8"><circle class="b0 q2" r="0.89"/></g></g>
+      <g transform="translate(187.8,103)" opacity="0.31"><g class="a0 p10"><circle class="b0 q1" r="0.89"/></g></g>
+      <g transform="translate(196.4,103.5)" opacity="0.33"><g class="a0 p11"><circle class="b0 q1" r="0.9"/></g></g>
+      <g transform="translate(205.1,104)" opacity="0.35"><g class="a0 p13"><circle class="b0 q1" r="0.9"/></g></g>
+      <g transform="translate(213.9,104.5)" opacity="0.36"><g class="a0 p14"><circle class="b0 q1" r="0.9"/></g></g>
+      <g transform="translate(222.7,105)" opacity="0.36"><g class="a0 p16"><circle class="b0 q1" r="0.91"/></g></g>
+      <g transform="translate(231.7,105.5)" opacity="0.37"><g class="a0 p17"><circle class="b0 q1" r="0.91"/></g></g>
+      <g transform="translate(240.8,106.1)" opacity="0.37"><g class="a0 p19"><circle class="b0 q0" r="0.91"/></g></g>
+      <g transform="translate(249.9,106.6)" opacity="0.37"><g class="a0 p20"><circle class="b0 q0" r="0.92"/></g></g>
+      <g transform="translate(259.2,107.1)" opacity="0.37"><g class="a0 p22"><circle class="b0 q0" r="0.92"/></g></g>
+      <g transform="translate(268.5,107.6)" opacity="0.37"><g class="a0 p23"><circle class="b0 q39" r="0.93"/></g></g>
+      <g transform="translate(277.9,108.2)" opacity="0.37"><g class="a0 p25"><circle class="b0 q39" r="0.93"/></g></g>
+      <g transform="translate(287.5,108.7)" opacity="0.37"><g class="a0 p26"><circle class="b0 q39" r="0.93"/></g></g>
+      <g transform="translate(297.1,109.3)" opacity="0.36"><g class="a1 p28"><circle class="b1 q38" r="0.94"/></g></g>
+      <g transform="translate(306.9,109.9)" opacity="0.36"><g class="a1 p29"><circle class="b1 q38" r="0.94"/></g></g>
+      <g transform="translate(316.7,110.4)" opacity="0.35"><g class="a1 p31"><circle class="b1 q37" r="0.94"/></g></g>
+      <g transform="translate(326.7,111)" opacity="0.33"><g class="a1 p32"><circle class="b1 q37" r="0.95"/></g></g>
+      <g transform="translate(336.8,111.6)" opacity="0.31"><g class="a1 p34"><circle class="b1 q36" r="0.95"/></g></g>
+      <g transform="translate(346.9,112.2)" opacity="0.28"><g class="a1 p35"><circle class="b1 q36" r="0.96"/></g></g>
+      <g transform="translate(357.2,112.7)" opacity="0.24"><g class="a1 p37"><circle class="b1 q35" r="0.96"/></g></g>
+      <g transform="translate(367.6,113.3)" opacity="0.2"><g class="a1 p38"><circle class="b1 q35" r="0.96"/></g></g>
+      <g transform="translate(378.2,113.9)" opacity="0.14"><g class="a1 p0"><circle class="b1 q34" r="0.97"/></g></g>
+      <g transform="translate(140.7,103.3)" opacity="0.13"><g class="a0 p4"><circle class="b0 q5" r="0.9"/></g></g>
+      <g transform="translate(149.1,103.8)" opacity="0.25"><g class="a0 p5"><circle class="b0 q4" r="0.9"/></g></g>
+      <g transform="translate(157.6,104.3)" opacity="0.34"><g class="a0 p7"><circle class="b0 q4" r="0.9"/></g></g>
+      <g transform="translate(166.2,104.8)" opacity="0.42"><g class="a0 p8"><circle class="b0 q4" r="0.91"/></g></g>
+      <g transform="translate(174.8,105.3)" opacity="0.48"><g class="a0 p10"><circle class="b0 q4" r="0.91"/></g></g>
+      <g transform="translate(183.6,105.9)" opacity="0.53"><g class="a0 p11"><circle class="b0 q4" r="0.91"/></g></g>
+      <g transform="translate(192.4,106.4)" opacity="0.57"><g class="a0 p13"><circle class="b0 q4" r="0.92"/></g></g>
+      <g transform="translate(201.4,106.9)" opacity="0.59"><g class="a0 p14"><circle class="b0 q4" r="0.92"/></g></g>
+      <g transform="translate(210.4,107.4)" opacity="0.61"><g class="a0 p16"><circle class="b0 q4" r="0.92"/></g></g>
+      <g transform="translate(219.5,108)" opacity="0.62"><g class="a0 p17"><circle class="b0 q3" r="0.93"/></g></g>
+      <g transform="translate(228.7,108.5)" opacity="0.63"><g class="a0 p19"><circle class="b0 q3" r="0.93"/></g></g>
+      <g transform="translate(238,109.1)" opacity="0.63"><g class="a1 p20"><circle class="b1 q3" r="0.93"/></g></g>
+      <g transform="translate(247.4,109.6)" opacity="0.64"><g class="a1 p22"><circle class="b1 q3" r="0.94"/></g></g>
+      <g transform="translate(257,110.2)" opacity="0.64"><g class="a1 p23"><circle class="b1 q2" r="0.94"/></g></g>
+      <g transform="translate(266.6,110.8)" opacity="0.64"><g class="a1 p25"><circle class="b1 q2" r="0.95"/></g></g>
+      <g transform="translate(276.3,111.4)" opacity="0.63"><g class="a1 p26"><circle class="b1 q2" r="0.95"/></g></g>
+      <g transform="translate(286.1,111.9)" opacity="0.63"><g class="a1 p28"><circle class="b1 q1" r="0.95"/></g></g>
+      <g transform="translate(296.1,112.5)" opacity="0.62"><g class="a1 p29"><circle class="b1 q1" r="0.96"/></g></g>
+      <g transform="translate(306.1,113.1)" opacity="0.61"><g class="a1 p31"><circle class="b1 q0" r="0.96"/></g></g>
+      <g transform="translate(316.3,113.7)" opacity="0.59"><g class="a1 p32"><circle class="b1 q0" r="0.97"/></g></g>
+      <g transform="translate(326.5,114.3)" opacity="0.57"><g class="a1 p34"><circle class="b1 q39" r="0.97"/></g></g>
+      <g transform="translate(336.9,114.9)" opacity="0.53"><g class="a1 p35"><circle class="b1 q39" r="0.98"/></g></g>
+      <g transform="translate(347.4,115.6)" opacity="0.48"><g class="a1 p37"><circle class="b1 q38" r="0.98"/></g></g>
+      <g transform="translate(358,116.2)" opacity="0.42"><g class="a1 p38"><circle class="b1 q38" r="0.98"/></g></g>
+      <g transform="translate(368.8,116.8)" opacity="0.34"><g class="a2 p0"><circle class="b2 q37" r="0.99"/></g></g>
+      <g transform="translate(379.7,117.5)" opacity="0.25"><g class="a2 p1"><circle class="b2 q37" r="0.99"/></g></g>
+      <g transform="translate(390.6,118.1)" opacity="0.13"><g class="a2 p3"><circle class="b2 q36" r="1"/></g></g>
+      <g transform="translate(135.2,106.2)" opacity="0.17"><g class="a0 p5"><circle class="b0 q7" r="0.92"/></g></g>
+      <g transform="translate(143.8,106.7)" opacity="0.32"><g class="a0 p6"><circle class="b0 q7" r="0.92"/></g></g>
+      <g transform="translate(152.5,107.2)" opacity="0.44"><g class="a0 p8"><circle class="b0 q7" r="0.92"/></g></g>
+      <g transform="translate(161.3,107.8)" opacity="0.54"><g class="a0 p9"><circle class="b0 q7" r="0.93"/></g></g>
+      <g transform="translate(170.2,108.3)" opacity="0.62"><g class="a0 p11"><circle class="b0 q7" r="0.93"/></g></g>
+      <g transform="translate(179.2,108.9)" opacity="0.68"><g class="a0 p12"><circle class="b0 q7" r="0.93"/></g></g>
+      <g transform="translate(188.2,109.4)" opacity="0.72"><g class="a1 p14"><circle class="b1 q6" r="0.94"/></g></g>
+      <g transform="translate(197.4,110)" opacity="0.76"><g class="a1 p15"><circle class="b1 q6" r="0.94"/></g></g>
+      <g transform="translate(206.7,110.6)" opacity="0.78"><g class="a1 p17"><circle class="b1 q6" r="0.95"/></g></g>
+      <g transform="translate(216.1,111.1)" opacity="0.8"><g class="a1 p18"><circle class="b1 q6" r="0.95"/></g></g>
+      <g transform="translate(225.6,111.7)" opacity="0.81"><g class="a1 p20"><circle class="b1 q6" r="0.95"/></g></g>
+      <g transform="translate(235.1,112.3)" opacity="0.81"><g class="a1 p21"><circle class="b1 q5" r="0.96"/></g></g>
+      <g transform="translate(244.8,112.9)" opacity="0.81"><g class="a1 p23"><circle class="b1 q5" r="0.96"/></g></g>
+      <g transform="translate(254.6,113.5)" opacity="0.81"><g class="a1 p24"><circle class="b1 q5" r="0.97"/></g></g>
+      <g transform="translate(264.5,114.1)" opacity="0.81"><g class="a1 p26"><circle class="b1 q4" r="0.97"/></g></g>
+      <g transform="translate(274.5,114.7)" opacity="0.81"><g class="a1 p27"><circle class="b1 q4" r="0.97"/></g></g>
+      <g transform="translate(284.7,115.3)" opacity="0.81"><g class="a1 p29"><circle class="b1 q4" r="0.98"/></g></g>
+      <g transform="translate(294.9,116)" opacity="0.8"><g class="a1 p30"><circle class="b1 q3" r="0.98"/></g></g>
+      <g transform="translate(305.3,116.6)" opacity="0.78"><g class="a1 p32"><circle class="b1 q3" r="0.99"/></g></g>
+      <g transform="translate(315.8,117.2)" opacity="0.76"><g class="a2 p33"><circle class="b2 q2" r="0.99"/></g></g>
+      <g transform="translate(326.4,117.9)" opacity="0.72"><g class="a2 p35"><circle class="b2 q2" r="1"/></g></g>
+      <g transform="translate(337.1,118.5)" opacity="0.68"><g class="a2 p36"><circle class="b2 q2" r="1"/></g></g>
+      <g transform="translate(347.9,119.2)" opacity="0.62"><g class="a2 p38"><circle class="b2 q1" r="1"/></g></g>
+      <g transform="translate(358.9,119.9)" opacity="0.54"><g class="a2 p39"><circle class="b2 q1" r="1.01"/></g></g>
+      <g transform="translate(370,120.6)" opacity="0.44"><g class="a2 p1"><circle class="b2 q0" r="1.01"/></g></g>
+      <g transform="translate(381.3,121.2)" opacity="0.32"><g class="a2 p2"><circle class="b2 q39" r="1.02"/></g></g>
+      <g transform="translate(392.6,121.9)" opacity="0.17"><g class="a2 p4"><circle class="b2 q39" r="1.02"/></g></g>
+      <g transform="translate(129.3,109.2)" opacity="0.19"><g class="a1 p6"><circle class="b1 q10" r="0.94"/></g></g>
+      <g transform="translate(138.1,109.8)" opacity="0.36"><g class="a1 p8"><circle class="b1 q10" r="0.94"/></g></g>
+      <g transform="translate(147.1,110.4)" opacity="0.5"><g class="a1 p9"><circle class="b1 q10" r="0.94"/></g></g>
+      <g transform="translate(156.1,110.9)" opacity="0.61"><g class="a1 p11"><circle class="b1 q9" r="0.95"/></g></g>
+      <g transform="translate(165.2,111.5)" opacity="0.7"><g class="a1 p12"><circle class="b1 q9" r="0.95"/></g></g>
+      <g transform="translate(174.5,112.1)" opacity="0.77"><g class="a1 p14"><circle class="b1 q9" r="0.96"/></g></g>
+      <g transform="translate(183.8,112.7)" opacity="0.82"><g class="a1 p15"><circle class="b1 q9" r="0.96"/></g></g>
+      <g transform="translate(193.2,113.3)" opacity="0.86"><g class="a1 p17"><circle class="b1 q9" r="0.96"/></g></g>
+      <g transform="translate(202.8,113.9)" opacity="0.89"><g class="a1 p18"><circle class="b1 q9" r="0.97"/></g></g>
+      <g transform="translate(212.4,114.5)" opacity="0.9"><g class="a1 p20"><circle class="b1 q8" r="0.97"/></g></g>
+      <g transform="translate(222.2,115.1)" opacity="0.91"><g class="a1 p21"><circle class="b1 q8" r="0.98"/></g></g>
+      <g transform="translate(232.1,115.7)" opacity="0.92"><g class="a1 p23"><circle class="b1 q8" r="0.98"/></g></g>
+      <g transform="translate(242,116.4)" opacity="0.92"><g class="a1 p24"><circle class="b1 q8" r="0.98"/></g></g>
+      <g transform="translate(252.1,117)" opacity="0.92"><g class="a2 p26"><circle class="b2 q7" r="0.99"/></g></g>
+      <g transform="translate(262.3,117.6)" opacity="0.92"><g class="a2 p27"><circle class="b2 q7" r="0.99"/></g></g>
+      <g transform="translate(272.7,118.3)" opacity="0.92"><g class="a2 p29"><circle class="b2 q7" r="1"/></g></g>
+      <g transform="translate(283.1,119)" opacity="0.91"><g class="a2 p30"><circle class="b2 q6" r="1"/></g></g>
+      <g transform="translate(293.7,119.6)" opacity="0.9"><g class="a2 p32"><circle class="b2 q6" r="1.01"/></g></g>
+      <g transform="translate(304.4,120.3)" opacity="0.89"><g class="a2 p33"><circle class="b2 q6" r="1.01"/></g></g>
+      <g transform="translate(315.2,121)" opacity="0.86"><g class="a2 p35"><circle class="b2 q5" r="1.02"/></g></g>
+      <g transform="translate(326.2,121.7)" opacity="0.82"><g class="a2 p36"><circle class="b2 q5" r="1.02"/></g></g>
+      <g transform="translate(337.3,122.4)" opacity="0.77"><g class="a2 p38"><circle class="b2 q4" r="1.03"/></g></g>
+      <g transform="translate(348.5,123.1)" opacity="0.7"><g class="a2 p39"><circle class="b2 q4" r="1.03"/></g></g>
+      <g transform="translate(359.8,123.8)" opacity="0.61"><g class="a2 p1"><circle class="b2 q3" r="1.04"/></g></g>
+      <g transform="translate(371.3,124.5)" opacity="0.5"><g class="a2 p2"><circle class="b2 q3" r="1.04"/></g></g>
+      <g transform="translate(383,125.3)" opacity="0.36"><g class="a3 p4"><circle class="b3 q2" r="1.05"/></g></g>
+      <g transform="translate(394.7,126)" opacity="0.19"><g class="a3 p5"><circle class="b3 q2" r="1.05"/></g></g>
+      <g transform="translate(123,112.5)" opacity="0.21"><g class="a1 p7"><circle class="b1 q12" r="0.96"/></g></g>
+      <g transform="translate(132.1,113.1)" opacity="0.38"><g class="a1 p9"><circle class="b1 q12" r="0.96"/></g></g>
+      <g transform="translate(141.3,113.7)" opacity="0.53"><g class="a1 p10"><circle class="b1 q12" r="0.97"/></g></g>
+      <g transform="translate(150.6,114.3)" opacity="0.64"><g class="a1 p12"><circle class="b1 q12" r="0.97"/></g></g>
+      <g transform="translate(160,114.9)" opacity="0.74"><g class="a1 p13"><circle class="b1 q12" r="0.97"/></g></g>
+      <g transform="translate(169.5,115.5)" opacity="0.81"><g class="a1 p15"><circle class="b1 q12" r="0.98"/></g></g>
+      <g transform="translate(179.1,116.1)" opacity="0.87"><g class="a1 p16"><circle class="b1 q12" r="0.98"/></g></g>
+      <g transform="translate(188.8,116.8)" opacity="0.91"><g class="a1 p18"><circle class="b1 q11" r="0.99"/></g></g>
+      <g transform="translate(198.6,117.4)" opacity="0.94"><g class="a2 p19"><circle class="b2 q11" r="0.99"/></g></g>
+      <g transform="translate(208.5,118.1)" opacity="0.96"><g class="a2 p21"><circle class="b2 q11" r="1"/></g></g>
+      <g transform="translate(218.6,118.7)"><g class="a2 p22"><circle class="b2 q11" r="1"/></g></g>
+      <g transform="translate(228.8,119.4)"><g class="a2 p24"><circle class="b2 q11" r="1.01"/></g></g>
+      <g transform="translate(239.1,120.1)"><g class="a2 p25"><circle class="b2 q10" r="1.01"/></g></g>
+      <g transform="translate(249.5,120.7)"><g class="a2 p27"><circle class="b2 q10" r="1.01"/></g></g>
+      <g transform="translate(260,121.4)"><g class="a2 p28"><circle class="b2 q10" r="1.02"/></g></g>
+      <g transform="translate(270.7,122.1)"><g class="a2 p30"><circle class="b2 q9" r="1.02"/></g></g>
+      <g transform="translate(281.5,122.8)"><g class="a2 p31"><circle class="b2 q9" r="1.03"/></g></g>
+      <g transform="translate(292.4,123.5)" opacity="0.96"><g class="a2 p33"><circle class="b2 q9" r="1.03"/></g></g>
+      <g transform="translate(303.4,124.3)" opacity="0.94"><g class="a2 p34"><circle class="b2 q8" r="1.04"/></g></g>
+      <g transform="translate(314.6,125)" opacity="0.91"><g class="a3 p36"><circle class="b3 q8" r="1.04"/></g></g>
+      <g transform="translate(326,125.7)" opacity="0.87"><g class="a3 p37"><circle class="b3 q7" r="1.05"/></g></g>
+      <g transform="translate(337.4,126.5)" opacity="0.81"><g class="a3 p39"><circle class="b3 q7" r="1.05"/></g></g>
+      <g transform="translate(349.1,127.3)" opacity="0.74"><g class="a3 p0"><circle class="b3 q6" r="1.06"/></g></g>
+      <g transform="translate(360.8,128)" opacity="0.64"><g class="a3 p2"><circle class="b3 q6" r="1.07"/></g></g>
+      <g transform="translate(372.7,128.8)" opacity="0.53"><g class="a3 p3"><circle class="b3 q5" r="1.07"/></g></g>
+      <g transform="translate(384.8,129.6)" opacity="0.38"><g class="a3 p5"><circle class="b3 q5" r="1.08"/></g></g>
+      <g transform="translate(397,130.4)" opacity="0.21"><g class="a3 p6"><circle class="b3 q4" r="1.08"/></g></g>
+      <g transform="translate(116.4,115.9)" opacity="0.21"><g class="a1 p8"><circle class="b1 q15" r="0.98"/></g></g>
+      <g transform="translate(125.7,116.5)" opacity="0.39"><g class="a1 p10"><circle class="b1 q15" r="0.99"/></g></g>
+      <g transform="translate(135.1,117.2)" opacity="0.54"><g class="a2 p11"><circle class="b2 q15" r="0.99"/></g></g>
+      <g transform="translate(144.7,117.8)" opacity="0.66"><g class="a2 p13"><circle class="b2 q15" r="0.99"/></g></g>
+      <g transform="translate(154.3,118.5)" opacity="0.75"><g class="a2 p14"><circle class="b2 q14" r="1"/></g></g>
+      <g transform="translate(164.1,119.1)" opacity="0.83"><g class="a2 p16"><circle class="b2 q14" r="1"/></g></g>
+      <g transform="translate(174,119.8)" opacity="0.89"><g class="a2 p17"><circle class="b2 q14" r="1.01"/></g></g>
+      <g transform="translate(184,120.5)" opacity="0.93"><g class="a2 p19"><circle class="b2 q14" r="1.01"/></g></g>
+      <g transform="translate(194.2,121.2)"><g class="a2 p20"><circle class="b2 q14" r="1.02"/></g></g>
+      <g transform="translate(204.4,121.9)"><g class="a2 p22"><circle class="b2 q14" r="1.02"/></g></g>
+      <g transform="translate(214.8,122.6)"><g class="a2 p23"><circle class="b2 q13" r="1.03"/></g></g>
+      <g transform="translate(225.3,123.3)"><g class="a2 p25"><circle class="b2 q13" r="1.03"/></g></g>
+      <g transform="translate(235.9,124)"><g class="a2 p26"><circle class="b2 q13" r="1.04"/></g></g>
+      <g transform="translate(246.6,124.7)"><g class="a3 p28"><circle class="b3 q13" r="1.04"/></g></g>
+      <g transform="translate(257.5,125.5)"><g class="a3 p29"><circle class="b3 q12" r="1.05"/></g></g>
+      <g transform="translate(268.5,126.2)"><g class="a3 p31"><circle class="b3 q12" r="1.05"/></g></g>
+      <g transform="translate(279.7,127)"><g class="a3 p32"><circle class="b3 q11" r="1.06"/></g></g>
+      <g transform="translate(291,127.7)"><g class="a3 p34"><circle class="b3 q11" r="1.06"/></g></g>
+      <g transform="translate(302.4,128.5)"><g class="a3 p35"><circle class="b3 q11" r="1.07"/></g></g>
+      <g transform="translate(314,129.3)" opacity="0.93"><g class="a3 p37"><circle class="b3 q10" r="1.07"/></g></g>
+      <g transform="translate(325.8,130.1)" opacity="0.89"><g class="a3 p38"><circle class="b3 q10" r="1.08"/></g></g>
+      <g transform="translate(337.6,130.9)" opacity="0.83"><g class="a3 p0"><circle class="b3 q9" r="1.08"/></g></g>
+      <g transform="translate(349.7,131.7)" opacity="0.75"><g class="a3 p1"><circle class="b3 q9" r="1.09"/></g></g>
+      <g transform="translate(361.9,132.5)" opacity="0.66"><g class="a4 p3"><circle class="b4 q8" r="1.1"/></g></g>
+      <g transform="translate(374.2,133.4)" opacity="0.54"><g class="a4 p4"><circle class="b4 q8" r="1.1"/></g></g>
+      <g transform="translate(386.7,134.2)" opacity="0.39"><g class="a4 p6"><circle class="b4 q7" r="1.11"/></g></g>
+      <g transform="translate(399.4,135.1)" opacity="0.21"><g class="a4 p7"><circle class="b4 q7" r="1.11"/></g></g>
+      <g transform="translate(109.3,119.5)" opacity="0.21"><g class="a2 p9"><circle class="b2 q17" r="1.01"/></g></g>
+      <g transform="translate(118.9,120.2)" opacity="0.39"><g class="a2 p10"><circle class="b2 q17" r="1.01"/></g></g>
+      <g transform="translate(128.6,120.9)" opacity="0.54"><g class="a2 p12"><circle class="b2 q17" r="1.02"/></g></g>
+      <g transform="translate(138.4,121.6)" opacity="0.66"><g class="a2 p14"><circle class="b2 q17" r="1.02"/></g></g>
+      <g transform="translate(148.4,122.3)" opacity="0.76"><g class="a2 p15"><circle class="b2 q17" r="1.03"/></g></g>
+      <g transform="translate(158.4,123)" opacity="0.83"><g class="a2 p17"><circle class="b2 q17" r="1.03"/></g></g>
+      <g transform="translate(168.6,123.7)" opacity="0.89"><g class="a2 p18"><circle class="b2 q17" r="1.04"/></g></g>
+      <g transform="translate(178.9,124.5)" opacity="0.93"><g class="a2 p20"><circle class="b2 q17" r="1.04"/></g></g>
+      <g transform="translate(189.4,125.2)"><g class="a3 p21"><circle class="b3 q16" r="1.05"/></g></g>
+      <g transform="translate(200,125.9)"><g class="a3 p23"><circle class="b3 q16" r="1.05"/></g></g>
+      <g transform="translate(210.7,126.7)"><g class="a3 p24"><circle class="b3 q16" r="1.06"/></g></g>
+      <g transform="translate(221.5,127.4)"><g class="a3 p26"><circle class="b3 q16" r="1.06"/></g></g>
+      <g transform="translate(232.5,128.2)"><g class="a3 p27"><circle class="b3 q15" r="1.07"/></g></g>
+      <g transform="translate(243.6,129)"><g class="a3 p29"><circle class="b3 q15" r="1.07"/></g></g>
+      <g transform="translate(254.9,129.8)"><g class="a3 p30"><circle class="b3 q15" r="1.08"/></g></g>
+      <g transform="translate(266.3,130.6)"><g class="a3 p32"><circle class="b3 q14" r="1.08"/></g></g>
+      <g transform="translate(277.8,131.4)"><g class="a3 p33"><circle class="b3 q14" r="1.09"/></g></g>
+      <g transform="translate(289.5,132.2)"><g class="a3 p35"><circle class="b3 q14" r="1.09"/></g></g>
+      <g transform="translate(301.4,133.1)"><g class="a4 p36"><circle class="b4 q13" r="1.1"/></g></g>
+      <g transform="translate(313.4,133.9)" opacity="0.93"><g class="a4 p38"><circle class="b4 q13" r="1.11"/></g></g>
+      <g transform="translate(325.5,134.8)" opacity="0.89"><g class="a4 p39"><circle class="b4 q12" r="1.11"/></g></g>
+      <g transform="translate(337.9,135.6)" opacity="0.83"><g class="a4 p1"><circle class="b4 q12" r="1.12"/></g></g>
+      <g transform="translate(350.3,136.5)" opacity="0.76"><g class="a4 p2"><circle class="b4 q11" r="1.12"/></g></g>
+      <g transform="translate(363,137.4)" opacity="0.66"><g class="a4 p4"><circle class="b4 q11" r="1.13"/></g></g>
+      <g transform="translate(375.8,138.3)" opacity="0.54"><g class="a4 p5"><circle class="b4 q10" r="1.14"/></g></g>
+      <g transform="translate(388.9,139.2)" opacity="0.39"><g class="a4 p7"><circle class="b4 q10" r="1.14"/></g></g>
+      <g transform="translate(402,140.1)" opacity="0.21"><g class="a4 p8"><circle class="b4 q9" r="1.15"/></g></g>
+      <g transform="translate(101.7,123.5)" opacity="0.21"><g class="a2 p10"><circle class="b2 q20" r="1.03"/></g></g>
+      <g transform="translate(111.6,124.2)" opacity="0.39"><g class="a2 p11"><circle class="b2 q20" r="1.04"/></g></g>
+      <g transform="translate(121.6,124.9)" opacity="0.54"><g class="a3 p13"><circle class="b3 q20" r="1.04"/></g></g>
+      <g transform="translate(131.7,125.7)" opacity="0.66"><g class="a3 p14"><circle class="b3 q20" r="1.05"/></g></g>
+      <g transform="translate(142,126.4)" opacity="0.75"><g class="a3 p16"><circle class="b3 q20" r="1.05"/></g></g>
+      <g transform="translate(152.3,127.2)" opacity="0.83"><g class="a3 p17"><circle class="b3 q19" r="1.06"/></g></g>
+      <g transform="translate(162.9,127.9)" opacity="0.89"><g class="a3 p19"><circle class="b3 q19" r="1.06"/></g></g>
+      <g transform="translate(173.5,128.7)" opacity="0.93"><g class="a3 p20"><circle class="b3 q19" r="1.07"/></g></g>
+      <g transform="translate(184.3,129.5)"><g class="a3 p22"><circle class="b3 q19" r="1.08"/></g></g>
+      <g transform="translate(195.2,130.3)"><g class="a3 p23"><circle class="b3 q19" r="1.08"/></g></g>
+      <g transform="translate(206.3,131.1)"><g class="a3 p25"><circle class="b3 q19" r="1.09"/></g></g>
+      <g transform="translate(217.5,131.9)"><g class="a3 p26"><circle class="b3 q18" r="1.09"/></g></g>
+      <g transform="translate(228.8,132.8)"><g class="a4 p28"><circle class="b4 q18" r="1.1"/></g></g>
+      <g transform="translate(240.3,133.6)"><g class="a4 p29"><circle class="b4 q18" r="1.1"/></g></g>
+      <g transform="translate(252,134.4)"><g class="a4 p31"><circle class="b4 q17" r="1.11"/></g></g>
+      <g transform="translate(263.8,135.3)"><g class="a4 p32"><circle class="b4 q17" r="1.12"/></g></g>
+      <g transform="translate(275.8,136.2)"><g class="a4 p34"><circle class="b4 q17" r="1.12"/></g></g>
+      <g transform="translate(287.9,137.1)"><g class="a4 p35"><circle class="b4 q16" r="1.13"/></g></g>
+      <g transform="translate(300.2,138)"><g class="a4 p37"><circle class="b4 q16" r="1.13"/></g></g>
+      <g transform="translate(312.6,138.9)" opacity="0.93"><g class="a4 p38"><circle class="b4 q15" r="1.14"/></g></g>
+      <g transform="translate(325.3,139.8)" opacity="0.89"><g class="a4 p0"><circle class="b4 q15" r="1.15"/></g></g>
+      <g transform="translate(338.1,140.7)" opacity="0.83"><g class="a5 p1"><circle class="b5 q14" r="1.15"/></g></g>
+      <g transform="translate(351.1,141.7)" opacity="0.75"><g class="a5 p3"><circle class="b5 q14" r="1.16"/></g></g>
+      <g transform="translate(364.2,142.6)" opacity="0.66"><g class="a5 p4"><circle class="b5 q13" r="1.17"/></g></g>
+      <g transform="translate(377.6,143.6)" opacity="0.54"><g class="a5 p6"><circle class="b5 q13" r="1.17"/></g></g>
+      <g transform="translate(391.1,144.6)" opacity="0.39"><g class="a5 p7"><circle class="b5 q12" r="1.18"/></g></g>
+      <g transform="translate(404.9,145.6)" opacity="0.21"><g class="a5 p9"><circle class="b5 q12" r="1.19"/></g></g>
+      <g transform="translate(93.6,127.6)" opacity="0.21"><g class="a3 p10"><circle class="b3 q23" r="1.06"/></g></g>
+      <g transform="translate(103.7,128.4)" opacity="0.38"><g class="a3 p12"><circle class="b3 q22" r="1.07"/></g></g>
+      <g transform="translate(114.1,129.2)" opacity="0.53"><g class="a3 p13"><circle class="b3 q22" r="1.07"/></g></g>
+      <g transform="translate(124.5,130)" opacity="0.64"><g class="a3 p15"><circle class="b3 q22" r="1.08"/></g></g>
+      <g transform="translate(135.1,130.8)" opacity="0.74"><g class="a3 p16"><circle class="b3 q22" r="1.08"/></g></g>
+      <g transform="translate(145.8,131.6)" opacity="0.81"><g class="a3 p18"><circle class="b3 q22" r="1.09"/></g></g>
+      <g transform="translate(156.7,132.4)" opacity="0.87"><g class="a3 p19"><circle class="b3 q22" r="1.1"/></g></g>
+      <g transform="translate(167.7,133.3)" opacity="0.91"><g class="a4 p21"><circle class="b4 q22" r="1.1"/></g></g>
+      <g transform="translate(178.8,134.1)" opacity="0.94"><g class="a4 p22"><circle class="b4 q22" r="1.11"/></g></g>
+      <g transform="translate(190.1,135)" opacity="0.96"><g class="a4 p24"><circle class="b4 q21" r="1.11"/></g></g>
+      <g transform="translate(201.6,135.9)"><g class="a4 p25"><circle class="b4 q21" r="1.12"/></g></g>
+      <g transform="translate(213.2,136.7)"><g class="a4 p27"><circle class="b4 q21" r="1.12"/></g></g>
+      <g transform="translate(224.9,137.6)"><g class="a4 p28"><circle class="b4 q21" r="1.13"/></g></g>
+      <g transform="translate(236.8,138.5)"><g class="a4 p30"><circle class="b4 q20" r="1.14"/></g></g>
+      <g transform="translate(248.9,139.5)"><g class="a4 p31"><circle class="b4 q20" r="1.14"/></g></g>
+      <g transform="translate(261.1,140.4)"><g class="a4 p33"><circle class="b4 q20" r="1.15"/></g></g>
+      <g transform="translate(273.6,141.3)"><g class="a5 p34"><circle class="b5 q19" r="1.16"/></g></g>
+      <g transform="translate(286.2,142.3)" opacity="0.96"><g class="a5 p36"><circle class="b5 q19" r="1.16"/></g></g>
+      <g transform="translate(298.9,143.3)" opacity="0.94"><g class="a5 p37"><circle class="b5 q18" r="1.17"/></g></g>
+      <g transform="translate(311.9,144.2)" opacity="0.91"><g class="a5 p39"><circle class="b5 q18" r="1.18"/></g></g>
+      <g transform="translate(325,145.2)" opacity="0.87"><g class="a5 p0"><circle class="b5 q17" r="1.18"/></g></g>
+      <g transform="translate(338.3,146.3)" opacity="0.81"><g class="a5 p2"><circle class="b5 q17" r="1.19"/></g></g>
+      <g transform="translate(351.9,147.3)" opacity="0.74"><g class="a5 p3"><circle class="b5 q16" r="1.2"/></g></g>
+      <g transform="translate(365.6,148.3)" opacity="0.64"><g class="a6 p5"><circle class="b6 q16" r="1.2"/></g></g>
+      <g transform="translate(379.5,149.4)" opacity="0.53"><g class="a6 p6"><circle class="b6 q15" r="1.21"/></g></g>
+      <g transform="translate(393.6,150.5)" opacity="0.38"><g class="a6 p8"><circle class="b6 q15" r="1.22"/></g></g>
+      <g transform="translate(407.9,151.5)" opacity="0.21"><g class="a6 p9"><circle class="b6 q14" r="1.23"/></g></g>
+      <g transform="translate(84.9,132.1)" opacity="0.19"><g class="a3 p11"><circle class="b3 q25" r="1.09"/></g></g>
+      <g transform="translate(95.4,133)" opacity="0.36"><g class="a4 p12"><circle class="b4 q25" r="1.1"/></g></g>
+      <g transform="translate(106,133.8)" opacity="0.5"><g class="a4 p14"><circle class="b4 q25" r="1.1"/></g></g>
+      <g transform="translate(116.8,134.7)" opacity="0.61"><g class="a4 p15"><circle class="b4 q25" r="1.11"/></g></g>
+      <g transform="translate(127.7,135.5)" opacity="0.7"><g class="a4 p17"><circle class="b4 q25" r="1.12"/></g></g>
+      <g transform="translate(138.8,136.4)" opacity="0.77"><g class="a4 p18"><circle class="b4 q25" r="1.12"/></g></g>
+      <g transform="translate(150,137.3)" opacity="0.82"><g class="a4 p20"><circle class="b4 q24" r="1.13"/></g></g>
+      <g transform="translate(161.4,138.2)" opacity="0.86"><g class="a4 p21"><circle class="b4 q24" r="1.13"/></g></g>
+      <g transform="translate(172.9,139.1)" opacity="0.89"><g class="a4 p23"><circle class="b4 q24" r="1.14"/></g></g>
+      <g transform="translate(184.6,140)" opacity="0.9"><g class="a4 p24"><circle class="b4 q24" r="1.15"/></g></g>
+      <g transform="translate(196.5,141)" opacity="0.91"><g class="a5 p26"><circle class="b5 q24" r="1.15"/></g></g>
+      <g transform="translate(208.5,141.9)" opacity="0.92"><g class="a5 p27"><circle class="b5 q23" r="1.16"/></g></g>
+      <g transform="translate(220.7,142.9)" opacity="0.92"><g class="a5 p29"><circle class="b5 q23" r="1.17"/></g></g>
+      <g transform="translate(233,143.9)" opacity="0.92"><g class="a5 p30"><circle class="b5 q23" r="1.17"/></g></g>
+      <g transform="translate(245.6,144.9)" opacity="0.92"><g class="a5 p32"><circle class="b5 q22" r="1.18"/></g></g>
+      <g transform="translate(258.3,145.9)" opacity="0.91"><g class="a5 p33"><circle class="b5 q22" r="1.19"/></g></g>
+      <g transform="translate(271.2,146.9)" opacity="0.9"><g class="a5 p35"><circle class="b5 q22" r="1.19"/></g></g>
+      <g transform="translate(284.3,147.9)" opacity="0.89"><g class="a5 p36"><circle class="b5 q21" r="1.2"/></g></g>
+      <g transform="translate(297.6,149)" opacity="0.88"><g class="a6 p38"><circle class="b6 q21" r="1.21"/></g></g>
+      <g transform="translate(311,150.1)" opacity="0.85"><g class="a6 p39"><circle class="b6 q20" r="1.22"/></g></g>
+      <g transform="translate(324.7,151.1)" opacity="0.82"><g class="a6 p1"><circle class="b6 q20" r="1.22"/></g></g>
+      <g transform="translate(338.6,152.2)" opacity="0.77"><g class="a6 p2"><circle class="b6 q20" r="1.23"/></g></g>
+      <g transform="translate(352.7,153.4)" opacity="0.7"><g class="a6 p4"><circle class="b6 q19" r="1.24"/></g></g>
+      <g transform="translate(367,154.5)" opacity="0.61"><g class="a6 p5"><circle class="b6 q19" r="1.25"/></g></g>
+      <g transform="translate(381.5,155.6)" opacity="0.5"><g class="a6 p7"><circle class="b6 q18" r="1.25"/></g></g>
+      <g transform="translate(396.3,156.8)" opacity="0.36"><g class="a7 p8"><circle class="b7 q17" r="1.26"/></g></g>
+      <g transform="translate(411.3,158)" opacity="0.19"><g class="a7 p10"><circle class="b7 q17" r="1.27"/></g></g>
+      <g transform="translate(75.5,137)" opacity="0.17"><g class="a4 p11"><circle class="b4 q28" r="1.13"/></g></g>
+      <g transform="translate(86.3,137.9)" opacity="0.32"><g class="a4 p13"><circle class="b4 q28" r="1.13"/></g></g>
+      <g transform="translate(97.3,138.8)" opacity="0.44"><g class="a4 p14"><circle class="b4 q28" r="1.14"/></g></g>
+      <g transform="translate(108.5,139.7)" opacity="0.54"><g class="a4 p16"><circle class="b4 q27" r="1.15"/></g></g>
+      <g transform="translate(119.8,140.6)" opacity="0.62"><g class="a5 p17"><circle class="b5 q27" r="1.15"/></g></g>
+      <g transform="translate(131.2,141.6)" opacity="0.68"><g class="a5 p19"><circle class="b5 q27" r="1.16"/></g></g>
+      <g transform="translate(142.8,142.5)" opacity="0.72"><g class="a5 p20"><circle class="b5 q27" r="1.16"/></g></g>
+      <g transform="translate(154.6,143.5)" opacity="0.76"><g class="a5 p22"><circle class="b5 q27" r="1.17"/></g></g>
+      <g transform="translate(166.5,144.5)" opacity="0.78"><g class="a5 p23"><circle class="b5 q27" r="1.18"/></g></g>
+      <g transform="translate(178.7,145.5)" opacity="0.79"><g class="a5 p25"><circle class="b5 q26" r="1.19"/></g></g>
+      <g transform="translate(191,146.5)" opacity="0.79"><g class="a5 p26"><circle class="b5 q26" r="1.19"/></g></g>
+      <g transform="translate(203.4,147.5)" opacity="0.78"><g class="a5 p28"><circle class="b5 q26" r="1.2"/></g></g>
+      <g transform="translate(216.1,148.6)" opacity="0.78"><g class="a6 p29"><circle class="b6 q26" r="1.21"/></g></g>
+      <g transform="translate(228.9,149.7)" opacity="0.77"><g class="a6 p31"><circle class="b6 q25" r="1.21"/></g></g>
+      <g transform="translate(241.9,150.7)" opacity="0.77"><g class="a6 p32"><circle class="b6 q25" r="1.22"/></g></g>
+      <g transform="translate(255.2,151.8)" opacity="0.77"><g class="a6 p34"><circle class="b6 q25" r="1.23"/></g></g>
+      <g transform="translate(268.6,152.9)" opacity="0.77"><g class="a6 p35"><circle class="b6 q24" r="1.24"/></g></g>
+      <g transform="translate(282.2,154.1)" opacity="0.77"><g class="a6 p37"><circle class="b6 q24" r="1.24"/></g></g>
+      <g transform="translate(296.1,155.2)" opacity="0.76"><g class="a6 p38"><circle class="b6 q24" r="1.25"/></g></g>
+      <g transform="translate(310.1,156.4)" opacity="0.75"><g class="a7 p0"><circle class="b7 q23" r="1.26"/></g></g>
+      <g transform="translate(324.4,157.6)" opacity="0.72"><g class="a7 p1"><circle class="b7 q23" r="1.27"/></g></g>
+      <g transform="translate(338.9,158.8)" opacity="0.68"><g class="a7 p3"><circle class="b7 q22" r="1.28"/></g></g>
+      <g transform="translate(353.6,160)" opacity="0.62"><g class="a7 p4"><circle class="b7 q22" r="1.28"/></g></g>
+      <g transform="translate(368.6,161.2)" opacity="0.54"><g class="a7 p6"><circle class="b7 q21" r="1.29"/></g></g>
+      <g transform="translate(383.8,162.5)" opacity="0.44"><g class="a7 p7"><circle class="b7 q21" r="1.3"/></g></g>
+      <g transform="translate(399.2,163.7)" opacity="0.32"><g class="a7 p9"><circle class="b7 q20" r="1.31"/></g></g>
+      <g transform="translate(414.9,165)" opacity="0.17"><g class="a8 p10"><circle class="b8 q20" r="1.32"/></g></g>
+      <g transform="translate(65.4,142.2)" opacity="0.13"><g class="a5 p12"><circle class="b5 q30" r="1.16"/></g></g>
+      <g transform="translate(76.6,143.1)" opacity="0.25"><g class="a5 p13"><circle class="b5 q30" r="1.17"/></g></g>
+      <g transform="translate(87.9,144.1)" opacity="0.34"><g class="a5 p15"><circle class="b5 q30" r="1.18"/></g></g>
+      <g transform="translate(99.5,145.1)" opacity="0.41"><g class="a5 p16"><circle class="b5 q30" r="1.18"/></g></g>
+      <g transform="translate(111.1,146.1)" opacity="0.47"><g class="a5 p18"><circle class="b5 q30" r="1.19"/></g></g>
+      <g transform="translate(123,147.2)" opacity="0.51"><g class="a5 p19"><circle class="b5 q30" r="1.2"/></g></g>
+      <g transform="translate(135,148.2)" opacity="0.54"><g class="a5 p21"><circle class="b5 q30" r="1.2"/></g></g>
+      <g transform="translate(147.2,149.3)" opacity="0.56"><g class="a6 p22"><circle class="b6 q29" r="1.21"/></g></g>
+      <g transform="translate(159.6,150.3)" opacity="0.57"><g class="a6 p24"><circle class="b6 q29" r="1.22"/></g></g>
+      <g transform="translate(172.2,151.4)" opacity="0.58"><g class="a6 p25"><circle class="b6 q29" r="1.23"/></g></g>
+      <g transform="translate(185,152.5)" opacity="0.58"><g class="a6 p27"><circle class="b6 q29" r="1.23"/></g></g>
+      <g transform="translate(197.9,153.6)" opacity="0.57"><g class="a6 p28"><circle class="b6 q29" r="1.24"/></g></g>
+      <g transform="translate(211.1,154.8)" opacity="0.57"><g class="a6 p30"><circle class="b6 q28" r="1.25"/></g></g>
+      <g transform="translate(224.5,155.9)" opacity="0.57"><g class="a6 p31"><circle class="b6 q28" r="1.26"/></g></g>
+      <g transform="translate(238,157.1)" opacity="0.57"><g class="a7 p33"><circle class="b7 q28" r="1.26"/></g></g>
+      <g transform="translate(251.8,158.3)" opacity="0.58"><g class="a7 p34"><circle class="b7 q27" r="1.27"/></g></g>
+      <g transform="translate(265.8,159.5)" opacity="0.58"><g class="a7 p36"><circle class="b7 q27" r="1.28"/></g></g>
+      <g transform="translate(280,160.7)" opacity="0.58"><g class="a7 p37"><circle class="b7 q27" r="1.29"/></g></g>
+      <g transform="translate(294.5,162)" opacity="0.58"><g class="a7 p39"><circle class="b7 q26" r="1.3"/></g></g>
+      <g transform="translate(309.1,163.3)" opacity="0.58"><g class="a7 p0"><circle class="b7 q26" r="1.31"/></g></g>
+      <g transform="translate(324.1,164.6)" opacity="0.56"><g class="a8 p2"><circle class="b8 q25" r="1.32"/></g></g>
+      <g transform="translate(339.2,165.9)" opacity="0.53"><g class="a8 p3"><circle class="b8 q25" r="1.33"/></g></g>
+      <g transform="translate(354.6,167.2)" opacity="0.48"><g class="a8 p5"><circle class="b8 q24" r="1.33"/></g></g>
+      <g transform="translate(370.3,168.6)" opacity="0.42"><g class="a8 p6"><circle class="b8 q24" r="1.34"/></g></g>
+      <g transform="translate(386.2,169.9)" opacity="0.34"><g class="a8 p8"><circle class="b8 q23" r="1.35"/></g></g>
+      <g transform="translate(402.4,171.3)" opacity="0.25"><g class="a8 p9"><circle class="b8 q23" r="1.36"/></g></g>
+      <g transform="translate(418.9,172.8)" opacity="0.13"><g class="a9 p11"><circle class="b9 q22" r="1.37"/></g></g>
+      <g transform="translate(66,148.9)" opacity="0.14"><g class="a6 p13"><circle class="b6 q33" r="1.21"/></g></g>
+      <g transform="translate(77.8,149.9)" opacity="0.19"><g class="a6 p15"><circle class="b6 q33" r="1.22"/></g></g>
+      <g transform="translate(89.7,151)" opacity="0.23"><g class="a6 p16"><circle class="b6 q33" r="1.22"/></g></g>
+      <g transform="translate(101.8,152.1)" opacity="0.26"><g class="a6 p18"><circle class="b6 q32" r="1.23"/></g></g>
+      <g transform="translate(114.1,153.2)" opacity="0.28"><g class="a6 p19"><circle class="b6 q32" r="1.24"/></g></g>
+      <g transform="translate(126.6,154.4)" opacity="0.3"><g class="a6 p21"><circle class="b6 q32" r="1.25"/></g></g>
+      <g transform="translate(139.3,155.5)" opacity="0.31"><g class="a6 p22"><circle class="b6 q32" r="1.25"/></g></g>
+      <g transform="translate(152.1,156.7)" opacity="0.31"><g class="a7 p24"><circle class="b7 q32" r="1.26"/></g></g>
+      <g transform="translate(165.2,157.9)" opacity="0.31"><g class="a7 p25"><circle class="b7 q32" r="1.27"/></g></g>
+      <g transform="translate(178.5,159.1)" opacity="0.31"><g class="a7 p27"><circle class="b7 q31" r="1.28"/></g></g>
+      <g transform="translate(192,160.3)" opacity="0.31"><g class="a7 p28"><circle class="b7 q31" r="1.29"/></g></g>
+      <g transform="translate(205.7,161.5)" opacity="0.31"><g class="a7 p30"><circle class="b7 q31" r="1.3"/></g></g>
+      <g transform="translate(219.6,162.8)" opacity="0.31"><g class="a7 p31"><circle class="b7 q31" r="1.3"/></g></g>
+      <g transform="translate(233.7,164.1)" opacity="0.31"><g class="a8 p33"><circle class="b8 q30" r="1.31"/></g></g>
+      <g transform="translate(248.1,165.4)" opacity="0.32"><g class="a8 p34"><circle class="b8 q30" r="1.32"/></g></g>
+      <g transform="translate(262.7,166.7)" opacity="0.32"><g class="a8 p36"><circle class="b8 q29" r="1.33"/></g></g>
+      <g transform="translate(277.6,168)" opacity="0.33"><g class="a8 p37"><circle class="b8 q29" r="1.34"/></g></g>
+      <g transform="translate(292.7,169.4)" opacity="0.33"><g class="a8 p39"><circle class="b8 q29" r="1.35"/></g></g>
+      <g transform="translate(308.1,170.8)" opacity="0.33"><g class="a8 p0"><circle class="b8 q28" r="1.36"/></g></g>
+      <g transform="translate(323.7,172.2)" opacity="0.33"><g class="a9 p2"><circle class="b9 q28" r="1.37"/></g></g>
+      <g transform="translate(339.6,173.7)" opacity="0.31"><g class="a9 p3"><circle class="b9 q27" r="1.38"/></g></g>
+      <g transform="translate(355.7,175.1)" opacity="0.28"><g class="a9 p5"><circle class="b9 q27" r="1.39"/></g></g>
+      <g transform="translate(372.2,176.6)" opacity="0.24"><g class="a9 p6"><circle class="b9 q26" r="1.4"/></g></g>
+      <g transform="translate(388.9,178.2)" opacity="0.2"><g class="a9 p8"><circle class="b9 q26" r="1.41"/></g></g>
+      <g transform="translate(406,179.7)" opacity="0.14"><g class="a9 p9"><circle class="b9 q25" r="1.42"/></g></g>
+    </g>
+    <rect width="420" height="300" fill="url(#textShield)"/>
+  </g>
+
+  <!-- 极细内描边，确保卡片在 GitHub 浅色与深色页面上均有克制的轮廓边界 -->
+  <rect x="0.5" y="0.5" width="419" height="299" rx="14" fill="none" stroke="#222732" stroke-width="1"/>
+
+  <!-- 署名区域（左上角非对称排布） -->
+  
+    <g opacity="0.88">
+      <circle cx="28" cy="34" r="1.6" fill="#eef2f7"/>
+      <circle cx="33.5" cy="34" r="1.2" fill="#8b95a5"/>
+      <circle cx="28" cy="39.5" r="1.2" fill="#8b95a5"/>
+      <circle cx="33.5" cy="39.5" r="1.6" fill="#eef2f7"/>
+    </g>
+  
+  <text x="44" y="42" fill="#b8c0cc" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="500" letter-spacing="0.08em">EtherealVoyage</text>
+
+  <!-- Slogan 主文案（左下角非居中排布，纯英文无落款） -->
+  <text x="28" y="222" fill="#eef2f7" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.5" font-weight="300" letter-spacing="-0.02em">The privilege of a lifetime</text>
+  <text x="28" y="248" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17.5" font-weight="300" letter-spacing="-0.02em"><tspan fill="#8b95a5">is to become </tspan><tspan fill="#eef2f7" font-weight="400">who you truly are.</tspan></text>
+</svg>

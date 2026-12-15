@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EtherealVoyage · 方案 B 水波动效幅度测试预览</title>
+  <title>EtherealVoyage · 方案 B 点阵水波三组对照预览</title>
   <style>
     :root {
       --page-bg: #0d1117;
@@ -115,8 +115,8 @@
 <body>
   <div class="toolbar">
     <div>
-      <h1>EtherealVoyage · 方案 B 真实行进水波动效测试</h1>
-      <p>已去掉右下角落款 · 采用 Gerstner 椭圆轨道与连续相位滚过，对比三档涌动幅度</p>
+      <h1>EtherealVoyage · 方案 B 点阵水波三组对照预览</h1>
+      <p>已去掉右下角落款 · 对比初版还原（d77ba45）与两档 48 相位纯正弦平滑行进波（无折角、无景深断层）</p>
     </div>
     <div class="controls">
       <button id="btn-dark" class="active" onclick="setTheme('dark')">GitHub 深色页</button>
@@ -128,31 +128,31 @@
 
   <div class="section">
     <div class="section-head">
-      <h2>B1 · 轻柔潮汐（Gentle Swell）</h2>
-      <span>前景波幅 ±10.5px · 6.4s 舒缓推进 · 最克制安静</span>
+      <h2>对照组 1 · 初版方案 B 还原（提交 d77ba45 去落款）</h2>
+      <span>10 档离散相位 · 6.8s ease-in-out · 0 ~ -4.5px 上浮脉冲</span>
     </div>
-    <div class="stage" data-variant="ocean-gentle">
-      <img src="../assets/preview-ocean-gentle-wide.svg" alt="B1 轻柔潮汐预览" />
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="section-head">
-      <h2>B2 · 真实涌浪（Rolling Ocean · 当前默认）</h2>
-      <span>前景波幅 ±16px · 5.0s 流畅滚动 · 波峰亮白波谷深灰依次推过</span>
-    </div>
-    <div class="stage" data-variant="ocean-rolling">
-      <img src="../assets/preview-ocean-rolling-wide.svg" alt="B2 真实涌浪预览" />
+    <div class="stage" data-variant="ocean-original">
+      <img src="../assets/preview-ocean-original-wide.svg" alt="对照组 1 初版方案 B 还原预览" />
     </div>
   </div>
 
   <div class="section">
     <div class="section-head">
-      <h2>B3 · 双波交错（Cross-Swell Waves）</h2>
-      <span>前景波幅 ±17.5px · 4.6s 主波叠加斜向错频次波 · 更有深海层次</span>
+      <h2>优化组 2 · 平滑纯正弦行进波（标准版 · 当前默认）</h2>
+      <span>48 档连续相位 · 5.6s 纯正弦 ease-in-out · ±5.2px 克制波幅 · 无菱形折角与景深断层</span>
     </div>
-    <div class="stage" data-variant="ocean-cross">
-      <img src="../assets/preview-ocean-cross-wide.svg" alt="B3 双波交错预览" />
+    <div class="stage" data-variant="ocean-sine">
+      <img src="../assets/preview-ocean-sine-wide.svg" alt="优化组 2 平滑纯正弦行进波预览" />
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>优化组 3 · 舒缓轻柔正弦波（微澜版）</h2>
+      <span>48 档连续相位 · 8.0s 悠长潮汐节奏 · ±3.2px 轻柔波幅 · 更安静的深海微澜</span>
+    </div>
+    <div class="stage" data-variant="ocean-serene">
+      <img src="../assets/preview-ocean-serene-wide.svg" alt="优化组 3 舒缓轻柔正弦波预览" />
     </div>
   </div>
 

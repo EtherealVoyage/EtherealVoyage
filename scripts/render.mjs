@@ -1,5 +1,5 @@
 // 本地纯零依赖 SVG 与 README 生成脚本
-// 设计原因：GitHub 主页禁止运行 JS 且外链卡片易裂图，因此用 Node.js 3D 透视投影直接生成带原生 CSS 行进波动画的静态 SVG
+// 设计原因：GitHub 主页禁止运行 JS 且外链卡片易裂图，因此用 Node.js 3D 透视投影直接生成带原生 CSS 正弦动画的静态 SVG
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 
 const ROOT = new URL('..', import.meta.url);
@@ -21,68 +21,45 @@ const r1 = (n) => Math.round(n * 10) / 10;
 const r2 = (n) => Math.round(n * 100) / 100;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
-// 三档真实行进水波动效参数，用于本地预览对比“动到什么程度最合适”
-// 采用 Gerstner（格斯特纳）椭圆轨道模拟真实水波：水点在波峰向前抬升变亮，在波谷向后回落变暗
-const OCEAN_PRESETS = {
-  'ocean-gentle': {
-    label: 'B1 · 轻柔潮汐',
-    period: 6.4,
-    phaseSteps: 28,
+// 三组对比预设：1 组初版还原基线 + 2 组平滑纯正弦行进波（消除菱形折角与景深硬断层）
+const OCEAN_VARIANTS = {
+  'ocean-original': {
+    mode: 'original',
+    label: '对照组 1 · 初版方案 B 还原（d77ba45 去落款）',
+  },
+  'ocean-sine': {
+    mode: 'sine',
+    label: '优化组 2 · 平滑纯正弦行进波（标准版）',
+    period: 5.6,
+    phaseSteps: 48,
     wavelengths: 1.85,
-    ampY: [4.2, 7.2, 10.5], // 远 / 中 / 近三层景深波幅（px）
-    ampX: [1.6, 2.8, 4.2],
-    minOpacity: 0.42,
-    crossWave: false,
+    slant: 0.72,
+    ampWide: 5.2,
+    ampNarrow: 3.8,
+    minOpacity: 0.72,
   },
-  'ocean-rolling': {
-    label: 'B2 · 真实涌浪',
-    period: 5.0,
-    phaseSteps: 32,
-    wavelengths: 2.15,
-    ampY: [6.0, 10.8, 16.0],
-    ampX: [2.4, 4.4, 6.6],
-    minOpacity: 0.3,
-    crossWave: false,
-  },
-  'ocean-cross': {
-    label: 'B3 · 双波交错',
-    period: 4.6,
-    phaseSteps: 32,
-    wavelengths: 2.35,
-    ampY: [6.5, 11.8, 17.5],
-    ampX: [2.8, 5.0, 7.4],
-    minOpacity: 0.28,
-    crossWave: true, // 叠加第二组斜向错频涟漪，增强深海流动层次
+  'ocean-serene': {
+    mode: 'sine',
+    label: '优化组 3 · 舒缓轻柔正弦波（微澜版）',
+    period: 8.0,
+    phaseSteps: 48,
+    wavelengths: 1.35,
+    slant: 0.58,
+    ampWide: 3.2,
+    ampNarrow: 2.4,
+    minOpacity: 0.8,
   },
 };
 
 /**
- * 构建 3D 透视点阵海浪（真实行进波版）
- * 为什么分 3 层景深 × 28~32 连续相位切片：
- * - 单纯少量分组做上下位移会像“固态网格整体浮动”；
- * - 细分连续相位 + 椭圆轨迹（X/Y 90度相位差）+ 波峰亮度同步滚过，才能在纯 CSS 中呈现真实的涌浪推进感，且保持体积精简流畅。
+ * 生成共用的 3D 悬浮海面点阵几何数据
+ * 保留提交 d77ba45 中经确认的 3D 曲面构图、点径层次与左下角文案避让，确保三组对比仅聚焦动效差异
  */
-function buildOceanWave(width, height, narrow, presetKey) {
-  const preset = OCEAN_PRESETS[presetKey];
-  if (!preset) {
-    throw new Error(`未知的海浪预设: ${presetKey}`);
-  }
-
+function projectOceanDots(width, height, narrow) {
   const cols = narrow ? 24 : 38;
   const rows = narrow ? 15 : 19;
-  const steps = preset.phaseSteps;
-  const depthCount = 3; // 0: 远景, 1: 中景, 2: 近景
 
-  // buckets[depth][phase] 存放对应景深与相位切片的所有点
-  const buckets = Array.from({ length: depthCount }, () =>
-    Array.from({ length: steps }, () => [])
-  );
-  // 若启用双波交错，部分斜向波峰点分配到次波层
-  const secondaryBuckets = preset.crossWave
-    ? Array.from({ length: 16 }, () => [])
-    : null;
-
-  // 透视相机参数：保持 Warren 认可的 3D 漂浮海面形态，重心居中偏右，左侧给文字留白
+  // 透视相机参数：波浪重心放在画面中右侧，给左侧文字留出安静的呼吸空间
   const fov = narrow ? 330 : 480;
   const centerX = narrow ? width * 0.56 : width * 0.64;
   const centerY = narrow ? height * 0.42 : height * 0.46;
@@ -90,140 +67,145 @@ function buildOceanWave(width, height, narrow, presetKey) {
   const cosT = Math.cos(tilt);
   const sinT = Math.sin(tilt);
 
+  const dots = [];
+
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
-      const u = col / (cols - 1) - 0.5; // -0.5 .. 0.5（左右）
-      const v = row / (rows - 1) - 0.5; // -0.5 .. 0.5（远近）
+      const u = col / (cols - 1) - 0.5; // -0.5 .. 0.5
+      const v = row / (rows - 1) - 0.5;
 
       const worldX = u * (narrow ? 430 : 760);
       const worldZ = v * (narrow ? 280 : 380);
 
-      // 保留自然起伏的基础地形轮廓（静态构图美感）
-      const baseContour =
-        Math.sin(u * 5.8 + v * 2.4) * 16 +
-        Math.cos(u * 3.6 - v * 5.2) * 11;
+      // 与 d77ba45 完全一致的 3D 波浪曲面高度场
+      const waveH =
+        Math.sin(u * 7.2 + v * 3.1) * 26 +
+        Math.cos(u * 4.4 - v * 6.2) * 18 +
+        Math.sin((u + v) * 10.5) * 7;
 
-      const rotY = baseContour * cosT - worldZ * sinT;
-      const rotZ = baseContour * sinT + worldZ * cosT + 380;
+      const rotY = waveH * cosT - worldZ * sinT;
+      const rotZ = waveH * sinT + worldZ * cosT + 380;
 
       const scale = fov / Math.max(120, rotZ);
       const sx = centerX + worldX * scale;
       const sy = centerY + rotY * scale;
 
-      if (sx < -14 || sx > width + 14 || sy < -14 || sy > height + 14) continue;
+      if (sx < -10 || sx > width + 10 || sy < -10 || sy > height + 10) continue;
 
       // 边缘柔化，避免点阵在画布边缘生硬截断
-      const edgeX = 1 - Math.pow(Math.abs(u * 2), 2.5);
-      const edgeY = 1 - Math.pow(Math.abs(v * 2), 2.3);
+      const edgeX = 1 - Math.pow(Math.abs(u * 2), 2.6);
+      const edgeY = 1 - Math.pow(Math.abs(v * 2), 2.4);
       const edgeFade = clamp(edgeX * edgeY, 0, 1);
 
+      const heightNorm = clamp((waveH + 51) / 102, 0, 1);
       const depthNorm = clamp((scale - 0.65) / 0.9, 0, 1);
-      const contourNorm = clamp((baseContour + 27) / 54, 0, 1);
-      let alpha = (0.18 + contourNorm * 0.44 + depthNorm * 0.38) * edgeFade;
+      let alpha = (0.14 + heightNorm * 0.56 + depthNorm * 0.3) * edgeFade;
 
-      // 避让左下角 Slogan 文字区，确保高可读性
+      // 避让左下角文字区，确保高可读性
       if (sx < width * (narrow ? 0.72 : 0.46) && sy > height * 0.56) {
-        alpha *= 0.22;
+        alpha *= 0.25;
       }
       if (alpha < 0.08) continue;
 
-      const radius = r2(clamp(0.75 + scale * (0.68 + contourNorm * 0.85), 0.7, 2.35));
-      const fill =
-        depthNorm > 0.62 || contourNorm > 0.72
-          ? '#f1f5f9'
-          : depthNorm > 0.34
-            ? '#cbd5e1'
-            : '#64748b';
+      const radius = r2(clamp(0.75 + scale * (0.65 + heightNorm * 0.95), 0.7, 2.35));
+      const fill = heightNorm > 0.7 ? '#f1f5f9' : heightNorm > 0.45 ? '#cbd5e1' : '#64748b';
+      const svg = `<circle cx="${r1(sx)}" cy="${r1(sy)}" r="${radius}" fill="${fill}" opacity="${r2(clamp(alpha, 0.08, 0.95))}"/>`;
 
-      const dot = `<circle cx="${r1(sx)}" cy="${r1(sy)}" r="${radius}" fill="${fill}" opacity="${r2(clamp(alpha, 0.08, 0.96))}"/>`;
-
-      // 按透视深度分为 3 档：近处波幅大、远处波幅小，呈现真实 3D 纵深波动
-      const depthTier = depthNorm > 0.64 ? 2 : depthNorm > 0.34 ? 1 : 0;
-
-      // 沿斜前方传播的连续相位：相邻列与行平滑递增，形成真正向前滚动的波峰
-      const waveCoord = (u + 0.5) * preset.wavelengths + (v + 0.5) * 0.65;
-      const phase = ((Math.floor(waveCoord * steps) % steps) + steps) % steps;
-
-      if (preset.crossWave && (col + row) % 3 === 0) {
-        // 次波沿反斜向传播，与主波交织出自然海面碎浪感
-        const secCoord = (u + 0.5) * 1.6 - (v + 0.5) * 1.25;
-        const secPhase = ((Math.floor(secCoord * 16) % 16) + 16) % 16;
-        secondaryBuckets[secPhase].push(dot);
-      } else {
-        buckets[depthTier][phase].push(dot);
-      }
+      dots.push({ row, col, u, v, svg });
     }
   }
 
-  // 生成 3 档景深的 Gerstner 椭圆轨道动画（0%波峰亮起 -> 25%前推下落 -> 50%波谷变暗 -> 75%回拉抬升）
-  const scaleNarrow = narrow ? 0.72 : 1;
-  const keyframesCss = [0, 1, 2]
-    .map((d) => {
-      const ay = r1(preset.ampY[d] * scaleNarrow);
-      const ax = r1(preset.ampX[d] * scaleNarrow);
-      const midOp = r2((1 + preset.minOpacity) * 0.52);
-      return `
-    @keyframes waveD${d} {
-      0%, 100% { transform: translate(0px, ${-ay}px); opacity: 1; }
-      25% { transform: translate(${ax}px, 0px); opacity: ${midOp}; }
-      50% { transform: translate(0px, ${ay}px); opacity: ${preset.minOpacity}; }
-      75% { transform: translate(${-ax}px, 0px); opacity: ${midOp}; }
-    }
-    .wd${d} { animation: waveD${d} ${preset.period}s linear infinite; }`;
-    })
-    .join('\n');
+  return dots;
+}
 
+/**
+ * 对照组 1：1:1 还原提交 d77ba45 的初版方案 B 动效（10 组离散相位 + 6.8s ease-in-out 上浮脉冲）
+ */
+function buildOriginalOcean(width, height, narrow) {
+  const buckets = Array.from({ length: 10 }, () => []);
+  const dots = projectOceanDots(width, height, narrow);
+
+  for (const d of dots) {
+    const phase = Math.floor((d.col * 0.45 + d.row * 0.35) % 10);
+    buckets[phase].push(d.svg);
+  }
+
+  const css = `
+    @keyframes oceanSwell {
+      0%, 100% { transform: translateY(0px); opacity: 0.76; }
+      50% { transform: translateY(-4.5px); opacity: 1; }
+    }
+    .ow { animation: oceanSwell 6.8s ease-in-out infinite; }
+    ${buckets.map((_, i) => `.ow-${i} { animation-delay: ${r2(-i * 0.68)}s; }`).join('\n    ')}
+  `;
+
+  const markup = buckets
+    .map((items, i) => `<g class="ow ow-${i}">${items.join('')}</g>`)
+    .join('\n    ');
+
+  return { css, markup };
+}
+
+/**
+ * 优化组 2 & 3：平滑纯正弦行进水波
+ * 为什么采用双关键帧 + cubic-bezier(0.37, 0, 0.63, 1) + 48 档连续相位且不切景深层：
+ * - 上轮 linear 4 关键帧会在 25%/75% 处形成菱形折角速度突变，3 档景深硬分组又会在交界处撕裂相邻点；
+ * - 标准正弦缓动曲线（easeInOutSine）配合 48 档细密负延迟相位，使整片海面在任意时刻的空间波形与单点时间轨迹均为连续纯正弦，浑然一体无断层。
+ */
+function buildSineOcean(width, height, narrow, preset) {
+  const steps = preset.phaseSteps;
+  const buckets = Array.from({ length: steps }, () => []);
+  const dots = projectOceanDots(width, height, narrow);
+
+  for (const d of dots) {
+    // 波前带极轻微的自然弧度，避免出现机械直尺扫描感，由左后方向右前方平滑推进
+    const arc = 0.06 * Math.sin((d.v + 0.5) * Math.PI);
+    const rawPhase = (d.u + 0.5) * preset.wavelengths + (d.v + 0.5) * preset.slant + arc;
+    const frac = rawPhase - Math.floor(rawPhase);
+    const phase = Math.min(steps - 1, Math.floor(frac * steps));
+    buckets[phase].push(d.svg);
+  }
+
+  const amp = r1(narrow ? preset.ampNarrow : preset.ampWide);
+  // 使用非正延迟保证首帧全海面即处于连续运动态，且相位随索引增大依次滞后（向右前方行进）
   const phaseCss = Array.from({ length: steps }, (_, i) => {
-    const delay = r2((-i * preset.period) / steps);
-    return `.ph-${i} { animation-delay: ${delay}s; }`;
+    const wrappedSteps = (steps - i) % steps;
+    const delay = r2((-wrappedSteps * preset.period) / steps);
+    return `.sp-${i} { animation-delay: ${delay}s; }`;
   }).join('\n    ');
 
-  let secondaryCss = '';
-  let secondaryMarkup = '';
-  if (preset.crossWave) {
-    const secPeriod = r2(preset.period * 1.37);
-    const say = r1(11.5 * scaleNarrow);
-    const sax = r1(4.2 * scaleNarrow);
-    secondaryCss = `
-    @keyframes waveCross {
-      0%, 100% { transform: translate(${-sax}px, ${-say}px); opacity: 0.98; }
-      25% { transform: translate(0px, 0px); opacity: 0.56; }
-      50% { transform: translate(${sax}px, ${say}px); opacity: 0.24; }
-      75% { transform: translate(0px, 0px); opacity: 0.58; }
+  const css = `
+    @keyframes oceanSine {
+      0%, 100% { transform: translateY(${amp}px); opacity: ${preset.minOpacity}; }
+      50% { transform: translateY(${-amp}px); opacity: 1; }
     }
-    .wsec { animation: waveCross ${secPeriod}s linear infinite; }
-    ${Array.from({ length: 16 }, (_, i) => `.sp-${i} { animation-delay: ${r2((-i * secPeriod) / 16)}s; }`).join('\n    ')}
-    `;
-    secondaryMarkup = secondaryBuckets
-      .map((items, i) => (items.length ? `<g class="wsec sp-${i}">${items.join('')}</g>` : ''))
-      .filter(Boolean)
-      .join('\n    ');
-  }
+    .sw { animation: oceanSine ${preset.period}s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    ${phaseCss}
+  `;
 
-  const primaryMarkup = buckets
-    .map((phases, d) =>
-      phases
-        .map((items, i) => (items.length ? `<g class="wd${d} ph-${i}">${items.join('')}</g>` : ''))
-        .filter(Boolean)
-        .join('\n    ')
-    )
+  const markup = buckets
+    .map((items, i) => (items.length ? `<g class="sw sp-${i}">${items.join('')}</g>` : ''))
     .filter(Boolean)
     .join('\n    ');
 
-  const css = `
-    ${keyframesCss}
-    ${phaseCss}
-    ${secondaryCss}
-  `;
-
-  const markup = secondaryMarkup ? `${primaryMarkup}\n    ${secondaryMarkup}` : primaryMarkup;
   return { css, markup };
+}
+
+function buildOceanVariant(width, height, narrow, variantKey) {
+  const preset = OCEAN_VARIANTS[variantKey];
+  if (!preset) {
+    throw new Error(`未知的海浪预设: ${variantKey}`);
+  }
+  if (preset.mode === 'original') {
+    return buildOriginalOcean(width, height, narrow);
+  }
+  return buildSineOcean(width, height, narrow, preset);
 }
 
 /**
  * 渲染单张完整 SVG 卡片（固定深黑卡片，适配 GitHub 浅色与深色页面）
  */
-function renderCard(cfg, presetKey, mode) {
+function renderCard(cfg, variantKey, mode) {
   const narrow = mode === 'narrow';
   const W = narrow ? 420 : 900;
   const H = narrow ? 300 : 340;
@@ -231,7 +213,7 @@ function renderCard(cfg, presetKey, mode) {
   const padX = narrow ? 28 : 54;
   const topY = narrow ? 42 : 52;
 
-  const { css, markup } = buildOceanWave(W, H, narrow, presetKey);
+  const { css, markup } = buildOceanVariant(W, H, narrow, variantKey);
   const p = cfg.palette;
   const slogan = cfg.slogan;
 
@@ -243,7 +225,7 @@ function renderCard(cfg, presetKey, mode) {
   const motionCss = `
     ${css}
     @media (prefers-reduced-motion: reduce) {
-      .wd0, .wd1, .wd2, .wsec { animation: none !important; }
+      .ow, .sw { animation: none !important; }
     }
   `;
 
@@ -320,7 +302,7 @@ async function main() {
   await writeFile(new URL('hero-narrow.svg', ASSETS_DIR), renderCard(cfg, cfg.activeVariant, 'narrow'), 'utf8');
 
   if (cfg.generatePreviewVariants) {
-    for (const key of Object.keys(OCEAN_PRESETS)) {
+    for (const key of Object.keys(OCEAN_VARIANTS)) {
       await writeFile(new URL(`preview-${key}-wide.svg`, ASSETS_DIR), renderCard(cfg, key, 'wide'), 'utf8');
       await writeFile(new URL(`preview-${key}-narrow.svg`, ASSETS_DIR), renderCard(cfg, key, 'narrow'), 'utf8');
     }

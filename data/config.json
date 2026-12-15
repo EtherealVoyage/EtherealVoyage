@@ -1,0 +1,25 @@
+{
+  "username": "EtherealVoyage",
+  "profileUrl": "https://github.com/EtherealVoyage",
+  "activeVariant": "ocean",
+  "generatePreviewVariants": true,
+  "slogan": {
+    "line1": "The privilege of a lifetime",
+    "line2Prefix": "is to become ",
+    "line2Accent": "who you truly are.",
+    "attribution": "C. G. Jung"
+  },
+  "palette": {
+    "bgCenter": "#0d1016",
+    "bgEdge": "#050608",
+    "border": "#222732",
+    "username": "#b8c0cc",
+    "textPrimary": "#eef2f7",
+    "textSecondary": "#8b95a5",
+    "textMuted": "#525b6b"
+  },
+  "works": {
+    "enabled": false,
+    "items": []
+  }
+}

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EtherealVoyage · GitHub Profile 动态小样对比预览</title>
+  <style>
+    :root {
+      --page-bg: #0d1117;
+      --panel-bg: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --btn-bg: #21262d;
+      --btn-active: #e6edf3;
+      --btn-active-text: #0d1117;
+    }
+    body.light {
+      --page-bg: #ffffff;
+      --panel-bg: #f6f8fa;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --btn-bg: #eef1f4;
+      --btn-active: #1f2328;
+      --btn-active-text: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 24px 72px;
+      background: var(--page-bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    .toolbar {
+      max-width: 900px;
+      margin: 0 auto 28px;
+      padding: 16px 20px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .toolbar h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .toolbar p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    button.active {
+      background: var(--btn-active);
+      color: var(--btn-active-text);
+      border-color: var(--btn-active);
+      font-weight: 600;
+    }
+    .section {
+      max-width: 900px;
+      margin: 0 auto 44px;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .section-head span {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .stage {
+      width: 100%;
+      transition: max-width 0.25s ease;
+    }
+    .stage.narrow {
+      max-width: 420px;
+    }
+    .stage img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div>
+      <h1>EtherealVoyage · 3 版动态点阵小样预览</h1>
+      <p>模拟 GitHub 个人主页实际宽度（900px 桌面 / 420px 手机）及深浅色页面背景</p>
+    </div>
+    <div class="controls">
+      <button id="btn-dark" class="active" onclick="setTheme('dark')">GitHub 深色页</button>
+      <button id="btn-light" onclick="setTheme('light')">GitHub 浅色页</button>
+      <button id="btn-wide" class="active" onclick="setViewport('wide')">桌面宽版 (900px)</button>
+      <button id="btn-narrow" onclick="setViewport('narrow')">手机窄版 (420px)</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>方案 A · 斜向流光点阵（Halftone Ribbon）</h2>
+      <span>贴近你发的参考截图：左下至右上微方块光带 + 极克制暗暖边缘</span>
+    </div>
+    <div class="stage" data-variant="ribbon">
+      <img src="../assets/preview-ribbon-wide.svg" alt="方案 A 预览" />
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>方案 B · 漂浮 3D 点阵海浪（Dot-Matrix Ocean Wave）</h2>
+      <span>呼应 EtherealVoyage：3D 透视投影点阵波浪曲面，近亮远暗缓缓起伏</span>
+    </div>
+    <div class="stage" data-variant="ocean">
+      <img src="../assets/preview-ocean-wide.svg" alt="方案 B 预览" />
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2>方案 C · 静谧潮汐地形（Minimal Tidal Contour）</h2>
+      <span>极简美术馆气质：大片纯黑留白 + 右侧缓慢呼吸的微点潮汐等高带</span>
+    </div>
+    <div class="stage" data-variant="contour">
+      <img src="../assets/preview-contour-wide.svg" alt="方案 C 预览" />
+    </div>
+  </div>
+
+  <script>
+    let currentViewport = 'wide';
+    function setTheme(mode) {
+      document.body.classList.toggle('light', mode === 'light');
+      document.getElementById('btn-dark').classList.toggle('active', mode === 'dark');
+      document.getElementById('btn-light').classList.toggle('active', mode === 'light');
+    }
+    function setViewport(mode) {
+      currentViewport = mode;
+      document.getElementById('btn-wide').classList.toggle('active', mode === 'wide');
+      document.getElementById('btn-narrow').classList.toggle('active', mode === 'narrow');
+      document.querySelectorAll('.stage').forEach((el) => {
+        el.classList.toggle('narrow', mode === 'narrow');
+        const key = el.getAttribute('data-variant');
+        const img = el.querySelector('img');
+        img.src = `../assets/preview-${key}-${mode}.svg`;
+      });
+    }
+  </script>
+</body>
+</html>

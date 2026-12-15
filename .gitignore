@@ -1,0 +1,9 @@
+# 个人通用手册不进入公开 GitHub Profile 仓库
+project-playbook.md
+
+# 常见系统与临时文件
+.DS_Store
+Thumbs.db
+node_modules/
+.cache/
+*.log

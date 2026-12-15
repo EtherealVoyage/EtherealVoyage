@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EtherealVoyage · 3D 粒子海浪（零静态假山 · 双波干涉版）</title>
+  <title>EtherealVoyage · GitHub Profile 定稿验收页</title>
   <style>
     :root {
       --page-bg: #0d1117;
@@ -115,8 +115,8 @@
 <body>
   <div class="toolbar">
     <div>
-      <h1>EtherealVoyage · 3D 动态粒子海浪（峰谷 100% 交替流转版）</h1>
-      <p>复刻 Three.js webgl_points_waves / Framer 粒子丝带原理：平整 3D 基准海面 + 双波干涉叠加 + 波峰实时放大增亮、波谷缩小隐退</p>
+      <h1>EtherealVoyage · GitHub Profile 定稿验收页</h1>
+      <p>最终定稿：方案 3（ocean-horizon · 深海慢镜宽幅巨浪）· 直接加载正式产物 assets/hero-wide.svg 与 hero-narrow.svg</p>
     </div>
     <div class="controls">
       <button id="btn-dark" class="active" onclick="setTheme('dark')">GitHub 深色页</button>
@@ -128,31 +128,11 @@
 
   <div class="section">
     <div class="section-head">
-      <h2>方案 1 · Framer 丝绸流带点阵波（Silk Ribbon Wave · 当前默认）</h2>
-      <span>52×14 高密流线丝带 · 14° 掠射翻卷视角 · 前景峰谷落差约 91px · 波峰聚拢发亮如发光丝绸</span>
+      <h2>正式产物 · 深海慢镜宽幅巨浪（ocean-horizon）</h2>
+      <span id="viewport-spec">当前预览：assets/hero-wide.svg（900 × 340 · 8.6s + 6.3s 双波慢镜干涉）</span>
     </div>
-    <div class="stage" data-variant="ocean-silk">
-      <img src="../assets/preview-ocean-silk-wide.svg" alt="方案 1 Framer 丝绸流带点阵波预览" />
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="section-head">
-      <h2>方案 2 · Three.js 经典 3D 粒子海（Classic Particle Ocean）</h2>
-      <span>复刻官方 webgl_points_waves 双轴正交波 · 42×18 辽阔透视海面 · 任意浪峰完整沉入谷底再升起</span>
-    </div>
-    <div class="stage" data-variant="ocean-threejs">
-      <img src="../assets/preview-ocean-threejs-wide.svg" alt="方案 2 Three.js 经典 3D 粒子海预览" />
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="section-head">
-      <h2>方案 3 · 深海慢镜宽幅巨浪（Deep Horizon Swell）</h2>
-      <span>8.6s + 6.3s 慢镜头双波干涉 · 超长宽幅弧浪 · 峰谷彻底交替但节奏最沉稳从容</span>
-    </div>
-    <div class="stage" data-variant="ocean-horizon">
-      <img src="../assets/preview-ocean-horizon-wide.svg" alt="方案 3 深海慢镜宽幅巨浪预览" />
+    <div id="stage" class="stage">
+      <img id="hero-img" src="../assets/hero-wide.svg" alt="EtherealVoyage 个人主页正式定稿预览" />
     </div>
   </div>
 
@@ -163,14 +143,16 @@
       document.getElementById('btn-light').classList.toggle('active', mode === 'light');
     }
     function setViewport(mode) {
-      document.getElementById('btn-wide').classList.toggle('active', mode === 'wide');
-      document.getElementById('btn-narrow').classList.toggle('active', mode === 'narrow');
-      document.querySelectorAll('.stage').forEach((el) => {
-        el.classList.toggle('narrow', mode === 'narrow');
-        const key = el.getAttribute('data-variant');
-        const img = el.querySelector('img');
-        img.src = `../assets/preview-${key}-${mode}.svg`;
-      });
+      const isNarrow = mode === 'narrow';
+      document.getElementById('btn-wide').classList.toggle('active', !isNarrow);
+      document.getElementById('btn-narrow').classList.toggle('active', isNarrow);
+      document.getElementById('stage').classList.toggle('narrow', isNarrow);
+      document.getElementById('hero-img').src = isNarrow
+        ? '../assets/hero-narrow.svg'
+        : '../assets/hero-wide.svg';
+      document.getElementById('viewport-spec').textContent = isNarrow
+        ? '当前预览：assets/hero-narrow.svg（420 × 300 · 8.6s + 6.3s 双波慢镜干涉）'
+        : '当前预览：assets/hero-wide.svg（900 × 340 · 8.6s + 6.3s 双波慢镜干涉）';
     }
   </script>
 </body>

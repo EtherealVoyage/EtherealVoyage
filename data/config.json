@@ -1,8 +1,8 @@
 {
   "username": "EtherealVoyage",
   "profileUrl": "https://github.com/EtherealVoyage",
-  "activeVariant": "ocean-silk",
-  "generatePreviewVariants": true,
+  "activeVariant": "ocean-horizon",
+  "generatePreviewVariants": false,
   "slogan": {
     "line1": "The privilege of a lifetime",
     "line2Prefix": "is to become ",

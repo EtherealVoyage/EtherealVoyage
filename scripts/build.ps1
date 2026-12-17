@@ -1,15 +1,20 @@
-﻿# 唯一构建与验证脚本：统一执行渲染与自动化校验，避免在终端手敲裸命令
+﻿# 唯一构建与验证脚本：统一串联渲染与安全校验，避免终端手敲散装命令遗漏检查
+# 编码限制：本文件必须保持 UTF-8 with BOM 与 CRLF，防止在 Windows PowerShell 环境下中文字符串乱码或解析报错
+# 将 PowerShell 自身错误提升为终止异常以便进入 catch 返回非零码；同时强制控制台以 UTF-8 输出中文，避免系统代码页乱码
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-# 防踩坑：将 Windows System32 放到 PATH 最前，避免 Git 自带工具抢占系统命令
+# 防踩坑：仅在当前进程将 Windows System32 置顶，避免 Git 自带同名工具（如 find/sort）抢占系统命令
 $env:PATH = "C:\Windows\System32;$env:PATH"
 
+# 隐含前提：本脚本位于仓库根目录下一级（scripts/），先切回仓库根目录再调 Node，保证从任何目录调用都不会写偏路径
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $ProjectRoot
 
 $exitCode = 0
 try {
+    # 必须严格先渲染再校验，确保 verify.mjs 检验的是本次新落盘产物而非磁盘旧文件；
+    # 注意 PowerShell 的 ErrorActionPreference='Stop' 不会捕获外部程序（node）的非零退出码，必须手动检查 $LASTEXITCODE
     Write-Host "[1/2] 正在执行 SVG 与 README 渲染..."
     node scripts/render.mjs
     if ($LASTEXITCODE -ne 0) {
@@ -22,6 +27,7 @@ try {
         throw "scripts/verify.mjs 校验未通过，退出码：$LASTEXITCODE"
     }
 
+    # 按项目完成标准打印产物尺寸与最新修改时间，作为本地已重新构建的客观验收证据
     Write-Host "渲染产物更新时间检查："
     Get-ChildItem -Path (Join-Path $ProjectRoot 'assets') -Filter '*.svg' |
         Sort-Object Name |
@@ -35,5 +41,6 @@ catch {
     $exitCode = 1
 }
 
+# 约定最后一行固定输出 BUILD_EXIT_CODE=<0|1> 作为自动化调用与验收的唯一成败信号，切勿在此行后追加输出
 Write-Host "BUILD_EXIT_CODE=$exitCode"
 exit $exitCode

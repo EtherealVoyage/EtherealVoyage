@@ -3,10 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EtherealVoyage · GitHub Profile 定稿验收页</title>
+  <title>EtherealVoyage · GitHub Profile v2 整版预览页</title>
   <style>
-    /* 本页为定稿单卡本地验收页（3f2f492 已清理多变体比较，仅直连正式产物 hero-wide.svg / hero-narrow.svg） */
-    /* :root 与 body.light 精确复刻 GitHub 官方深色 (#0d1117) 与浅色 (#ffffff) 主页底色，用于实测固定深黑卡片在两种背景下的边界质感 */
+    /* 精确复刻 GitHub 官方深色 (#0d1117) 与浅色 (#ffffff) 主页页面底色，用于实测固定纯黑画幅在双背景下的边界表现 */
     :root {
       --page-bg: #0d1117;
       --panel-bg: #161b22;
@@ -36,10 +35,10 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       transition: background 0.25s ease, color 0.25s ease;
     }
-    /* .toolbar 与 .section 同设 max-width: 900px，对齐桌面宽版 SVG 原生宽度，保证宽屏下按 1:1 像素比例审阅而不被拉伸 */
+    /* 与桌面宽版 SVG 原生 900px 宽度 1:1 对齐，避免浏览器拉伸失真影响字形锐度与粒子密度判断 */
     .toolbar {
       max-width: 900px;
-      margin: 0 auto 28px;
+      margin: 0 auto 24px;
       padding: 16px 20px;
       background: var(--panel-bg);
       border: 1px solid var(--border);
@@ -83,12 +82,13 @@
     }
     .section {
       max-width: 900px;
-      margin: 0 auto 44px;
+      margin: 0 auto;
     }
     .section-head {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
+      flex-wrap: wrap;
       margin-bottom: 12px;
       gap: 12px;
     }
@@ -101,11 +101,15 @@
       font-size: 12.5px;
       color: var(--muted);
     }
+    /* 16px 纵向间距与 GitHub README 两个相邻 <p> 段落的真实渲染间距保持一致 */
     .stage {
       width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
       transition: max-width 0.25s ease;
     }
-    /* 窄屏模式锁定 420px 对应手机窄版 SVG 原生宽度，配合 img 100% 宽度复现 GitHub 页面里的响应式缩放表现 */
+    /* 手机窄版锁定 420px 对应窄版 SVG 原生宽度，用于在大屏桌面直检移动端排布 */
     .stage.narrow {
       max-width: 420px;
     }
@@ -117,13 +121,12 @@
   </style>
 </head>
 <body>
-  <!-- 纯静态本地验收页：通过 ../assets/ 相对路径直读产物，无需构建服务器；重跑 scripts/build.ps1 后刷新浏览器即可查看最新结果 -->
+  <!-- 纯静态本地验收页：通过 ../assets/ 相对路径直读 4 张正式 SVG，支持双击 file:// 打开；Phase 3 将在此扩展双模交互标签页与左侧资料栏模拟 -->
   <div class="toolbar">
     <div>
-      <h1>EtherealVoyage · GitHub Profile 定稿验收页</h1>
-      <p>最终定稿：方案 3（ocean-horizon · 深海慢镜宽幅巨浪）· 直接加载正式产物 assets/hero-wide.svg 与 hero-narrow.svg</p>
+      <h1>EtherealVoyage · GitHub Profile v2 整版预览</h1>
+      <p>Phase 2 离线转曲整版主页（3D 自漫游发光粒子球 Hero + Bento 双舱组合）· 重跑 scripts/build.ps1 后刷新即可更新</p>
     </div>
-    <!-- 初始激活态约定：默认高亮“深色页”与“桌面宽版”，须与 body 无 .light 类、#stage 无 .narrow 类及默认 src 保持一致 -->
     <div class="controls">
       <button id="btn-dark" class="active" onclick="setTheme('dark')">GitHub 深色页</button>
       <button id="btn-light" onclick="setTheme('light')">GitHub 浅色页</button>
@@ -132,26 +135,26 @@
     </div>
   </div>
 
-  <!-- 耦合提醒：下方规格标签与脚本内 #viewport-spec 为手写静态文案，若 v2 改动卡片尺寸或波浪周期，需与 render.mjs 同步更新 -->
   <div class="section">
     <div class="section-head">
-      <h2>正式产物 · 深海慢镜宽幅巨浪（ocean-horizon）</h2>
-      <span id="viewport-spec">当前预览：assets/hero-wide.svg（900 × 340 · 8.6s + 6.3s 双波慢镜干涉）</span>
+      <h2>正式整版产物预览（Hero + Bento）</h2>
+      <span id="viewport-spec">当前预览：assets/hero-wide.svg (900×500) + assets/bento-wide.svg (900×380)</span>
     </div>
-    <!-- 刻意不用 <picture> 媒体查询自动切换，而是用按钮手动切换 src，方便在桌面大屏下不用反复拖拽窗口即可直检 420px 移动端产物 -->
+    <!-- 刻意使用按钮手动切换宽窄产物 src，免去在桌面显示器上反复拖拽窗口以触发 max-width: 600px -->
     <div id="stage" class="stage">
-      <img id="hero-img" src="../assets/hero-wide.svg" alt="EtherealVoyage 个人主页正式定稿预览" />
+      <img id="hero-img" src="../assets/hero-wide.svg" alt="EtherealVoyage Hero 3D 粒子球主视觉预览" />
+      <img id="bento-img" src="../assets/bento-wide.svg" alt="EtherealVoyage Bento 个人定位与代表作双舱预览" />
     </div>
   </div>
 
   <script>
-    // 主题切换仅改变外围模拟的 GitHub 页面背景（body.light），卡片本身按需求约定始终维持深黑底色不反白
+    // 主题切换仅改变外围模拟的 GitHub 页面背景，卡片按需求固定保持纯黑画廊质感不反白
     function setTheme(mode) {
       document.body.classList.toggle('light', mode === 'light');
       document.getElementById('btn-dark').classList.toggle('active', mode === 'dark');
       document.getElementById('btn-light').classList.toggle('active', mode === 'light');
     }
-    // 视口切换同时锁定舞台最大宽度（900px / 420px）并替换对应 SVG 文件，人工复现 README.md 中 max-width: 600px 的 <picture> 断点切换
+    // 视口切换同步替换 Hero 与 Bento 两张产物并收窄舞台宽度，模拟 README.md 中 max-width: 600px 的响应式切换
     function setViewport(mode) {
       const isNarrow = mode === 'narrow';
       document.getElementById('btn-wide').classList.toggle('active', !isNarrow);
@@ -160,9 +163,12 @@
       document.getElementById('hero-img').src = isNarrow
         ? '../assets/hero-narrow.svg'
         : '../assets/hero-wide.svg';
+      document.getElementById('bento-img').src = isNarrow
+        ? '../assets/bento-narrow.svg'
+        : '../assets/bento-wide.svg';
       document.getElementById('viewport-spec').textContent = isNarrow
-        ? '当前预览：assets/hero-narrow.svg（420 × 300 · 8.6s + 6.3s 双波慢镜干涉）'
-        : '当前预览：assets/hero-wide.svg（900 × 340 · 8.6s + 6.3s 双波慢镜干涉）';
+        ? '当前预览：assets/hero-narrow.svg (420×440) + assets/bento-narrow.svg (420×520)'
+        : '当前预览：assets/hero-wide.svg (900×500) + assets/bento-wide.svg (900×380)';
     }
   </script>
 </body>

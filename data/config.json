@@ -1,23 +1,51 @@
 {
   "username": "EtherealVoyage",
   "profileUrl": "https://github.com/EtherealVoyage",
-  "activeVariant": "ocean-horizon",
-  "generatePreviewVariants": false,
-  "slogan": {
-    "line1": "The privilege of a lifetime",
-    "line2Prefix": "is to become ",
-    "line2Accent": "who you truly are."
+  "portalUrl": "https://etherealvoyage.github.io",
+  "hero": {
+    "slogan": {
+      "line1": "The privilege of a lifetime",
+      "line2Prefix": "is to become ",
+      "line2Accent": "who you truly are."
+    },
+    "ctaLabel": "INTERACTIVE PARTICLE SPACE ↗"
+  },
+  "perspective": {
+    "index": "01 / PERSPECTIVE",
+    "title": "Calm craft. Generative form.",
+    "body": "Exploring calm digital craft, generative visuals, and AI-native software architecture. Less noise, deeper signal."
+  },
+  "labs": {
+    "index": "02 / SELECTED LABS",
+    "items": [
+      {
+        "active": true,
+        "title": "Ethereal Particle Engine",
+        "description": "200K GPGPU mouse-reactive particle sphere & zero-server procedural SVG profile.",
+        "status": "LIVE ↗"
+      },
+      {
+        "active": false,
+        "title": "Lab 02 // Reserved",
+        "description": "Next exploration in progress.",
+        "status": "STANDBY"
+      }
+    ]
   },
   "palette": {
-    "bgCenter": "#0d1016",
-    "bgEdge": "#050608",
+    "bgPure": "#000000",
+    "bgDeep": "#07090d",
+    "surfaceActive": "#080c12",
+    "surfaceStandby": "#05070a",
     "border": "#222732",
-    "username": "#b8c0cc",
-    "textPrimary": "#eef2f7",
-    "textSecondary": "#8b95a5"
-  },
-  "works": {
-    "enabled": false,
-    "items": []
+    "borderSubtle": "#181d26",
+    "borderActive": "#2b374d",
+    "username": "#c4ccd8",
+    "textPrimary": "#f2f5fa",
+    "textSecondary": "#8b96a8",
+    "textMuted": "#5a6475",
+    "accent": "#a8cbff",
+    "accentBright": "#e4f0ff",
+    "accentGlow": "#2a4a78"
   }
 }

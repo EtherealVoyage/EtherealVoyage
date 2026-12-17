@@ -5,31 +5,30 @@
 
 | 编号 | 验收项 | 当前状态 | 客观证据（提交号 / 校验结果） |
 | --- | --- | --- | --- |
-| A1 | 视觉选型与定稿单卡核对 | 已实测通过 | `7b56cbe` 三款挑款后 Warren 拍板**方案 3（`ocean-horizon`）**；`3f2f492` 已收敛 `preview/index.html` 单卡验收页直连正式产物待最终复核 |
-| A2 | 排版与文案准确 | 已自测 | `3f2f492`；无 `— C. G. Jung` 落款，`verify.mjs` 与独立只读终审核验署名及纯英文 Slogan 完整准确 |
-| A3 | GitHub 深/浅背景兼容 | 已自测 | `3f2f492`；固定深黑圆角卡片 + 极细描边，定稿单卡页支持切换 GitHub 深/浅色背景核对 |
-| A4 | 窄屏移动端适配 | 已自测 | `3f2f492`；正式产物仅保留 `hero-wide.svg`（900px）与 `hero-narrow.svg`（420px），零裁切 |
-| A5 | 自动化构建与安全校验 | 已自测 | `3f2f492`；`pwsh -File scripts/build.ps1` 输出 `BUILD_EXIT_CODE=0`，`assets/` 仅 2 张 SVG（宽版 `80.85 KB` / `629` 海浪点、窄版 `48.92 KB` / `347` 海浪点），无 `<script>`/外链，独立只读终审零阻塞通过 |
-| A6 | GitHub 线上实测 | 未做 | 待 Warren 核对定稿页、拍板字体与授权创建远程/合并 `main`/推送后实测 |
+| A1 | 视觉选型与定稿单卡核对 | 已实测通过 | `7b56cbe` 挑款后 Warren 拍板 `ocean-horizon`；`3f2f492` 收敛单卡验收页直连正式产物 |
+| A2 | 排版与文案准确 | 已自测 | `3f2f492` / `1288453`；无 `— C. G. Jung` 落款，`verify.mjs` 与独立终审核验纯英文署名及 Slogan 准确 |
+| A3 | GitHub 深/浅背景兼容 | 已自测 | `3f2f492`；固定深黑圆角卡片 + 极细描边，预览页支持深/浅背景核对 |
+| A4 | 窄屏移动端适配 | 已自测 | `3f2f492`；正式产物保留 `hero-wide.svg`（900px）与 `hero-narrow.svg`（420px），零裁切 |
+| A5 | 自动化构建与安全校验 | 已自测 | `1288453`；`pwsh -File scripts/build.ps1` 输出 `BUILD_EXIT_CODE=0`，宽版 `80.85 KB`（629 点）/ 窄版 `48.92 KB`（347 点），无 `<script>`/外链，独立只读终审零阻塞通过 |
+| A6 | GitHub 线上实测 | 进行中 | `1288453` 已并入 `main` 并推至 `origin/main`；2026-12-17 Warren 确认在 GitHub 主页已看到动画，同时明确本版仅作试验并非最终成品，至此停止继续验收并收尾封存 |
 
-## 2. 关键技术决定与环境踩坑（合并轻量档）
-- **2026-12-15 · 放弃 `lowlighter/metrics` 与定时重绘**：核查确认其停更于 2023-12-18 且依赖重型 Docker/Puppeteer；本项目采用纯静态自绘 SVG + 原生 CSS 动画实现零成本、零维护。
-- **2026-12-15 · 零 npm 依赖起步**：使用本机 Node.js v24.13.1 标准库与现代无衬线字体栈；是否安装 `opentype.js` 固化字形留待上线前确认。
-- **2026-12-15 · 忽略个人通用手册**：将 `project-playbook.md` 加入 `.gitignore`，防止误入公开仓库。
-- **2026-12-15 · 水波动效根因突破（零静态假山 + 双波干涉）**：复刻 Three.js `webgl_points_waves` 与 Framer 粒子丝带数学原理，静态基准面彻底归零为平整 3D 透视海平面（`worldY = 0`），通过三层节点嵌套纯正弦动画与 10 级景深透视振幅实现双波干涉，使每个粒子随波峰实时放大与提亮。
-- **2026-12-15 · 鼠标跟随互动技术边界**：GitHub README 沙箱禁用 JS 与鼠标事件；若需鼠标互动需另建独立 GitHub Pages（`etherealvoyage.github.io`）并由卡片点击跳转。
-- **2026-12-15 · 定稿收敛（`3f2f492`）**：`data/config.json` 切换为 `activeVariant: "ocean-horizon"`、`generatePreviewVariants: false`（保留 `works` 开关），精简 `scripts/render.mjs` 临时比较预设，清理全部 6 张 `preview-*` 临时 SVG，并将 `preview/index.html` 收敛为正式单卡验收页。
+## 2. 关键技术决定与踩坑记录（试验期结论归档）
+- **2026-12-15 · 放弃 `lowlighter/metrics` 与定时重绘**：停更于 2023-12-18 且依赖重型 Docker/Puppeteer；改用本地静态自绘 SVG + 原生 CSS 动画，零成本、零维护。
+- **2026-12-15 · 零 npm 依赖起步**：基于 Node.js v24.13.1 标准库与现代无衬线系统字体栈；`opentype.js` 始终未安装。
+- **2026-12-15 · 忽略个人通用手册**：`.gitignore` 排除 `project-playbook.md`，避免进入公开仓库。
+- **2026-12-15 · 双波干涉粒子海数学模型**：静态基准面设为平整 3D 透视平面（`worldY = 0`），通过三层节点嵌套纯正弦动画与 10 级景深振幅、40 档相位步进驱动 100% 动态峰谷流转与明暗缩放。
+- **2026-12-15/17 · GitHub 主页沙箱与激活经验**：README 沙箱禁用 JS 与鼠标事件（鼠标跟随波纹需另建 GitHub Pages `etherealvoyage.github.io`）；此外空库首次直推 `main` 后主页未立即挂载 README，需在仓库主页点 `Share to profile` 或切换一次 `Private -> Public` 触发索引（2026-12-17 已确认线上生效）。
+- **2026-12-17 · v1 试验版收尾结论**：`ocean-horizon` 单卡在真实 GitHub 主页中体量过小（仅 `900×340` 一小块）且缺完整版式与定制字体。Warren 明确该版仅作技术试验收尾，真正想要的成品将由新对话另行设计与重做。
 
-## 3. 当前进展与下一步
-- 当前进展：已完成方案 3（`ocean-horizon`）本地定稿收敛与独立只读终审，在 `feature/initial-profile` 分支提交为 `3f2f492`。
-- 下一步（等待 Warren 红灯确认后执行）：
-  1. Warren 在浏览器打开 `preview/index.html` 做最后定稿复核；
-  2. Warren 拍板字体方案（维持零依赖现代无衬线系统字体栈 vs 申请安装 `opentype.js` 固化字形）；
-  3. Warren 在 GitHub 创建同名个人主页仓库 `EtherealVoyage/EtherealVoyage`（Public），并授权配置 `git remote`、合并本地 `main` 分支与推送上线；
-  4. 上线后访问 `https://github.com/EtherealVoyage` 完成 `A6` 实测验收。
+## 3. 试验版收尾与后续新对话起步建议
+- **本版收尾结论**：v1 试验版链路（配置驱动生成 + SVG 安全体积校验 + `EtherealVoyage/EtherealVoyage` 同名库线上展示）已完整跑通并在此收尾封存。
+- **后续新对话建议动作**：
+  1. 重新与 Warren 对齐真正想要的成品体量、视觉结构与信息内容（如 Bento 多格主页、固化设计字体 `opentype.js`、项目/简介卡片或联动独立 GitHub Pages 网页），同步重写 `docs/requirements.md`（勿受限于 v1 的“只做单卡”旧边界）；
+  2. 基于当前 `main`（`1288453`）新开 `feature/<new-name>` 分支推进，成品验收后再按红灯规则请示合并 `main` 并以 `ALLOW_PROFILE_PUSH=1` 推送替换线上试验版；
+  3. 顺手可改进的 P2 小项：`scripts/verify.mjs` 存在未用导入 `join` 及 `<style>` 内 `url(http...)` 待补查；`scripts/render.mjs` 存在未用字段 `label`。
 
-## 4. 交接段（换窗覆盖更新）
-- 当前目标：等待 Warren 最后复核 `preview/index.html` 并拍板上线前两项红灯决定（字体方案 + 同名仓库创建与合并推送授权）。
-- 已验证成果：基线 `0949a9f`、护栏 `933d0ec`、选型 `7b56cbe`、定稿收敛 `3f2f492`；`pwsh -File scripts/build.ps1` 输出 `BUILD_EXIT_CODE=0`，独立只读终审零阻塞通过。
-- 现场状态：分支 `feature/initial-profile`，尚未配置 `git remote`，`main` 分支未改动，无后台运行进程。
-- Warren 已授权范围：授权在 `feature/initial-profile` 内完成定稿收敛与台账提交；**未授权**安装 npm 包、改动 `main` 分支或执行 `git push`。
+## 4. 交接段（供新对话直接接手）
+- **当前状态**：v1 试验版已收尾归档；线上 `https://github.com/EtherealVoyage` 当前展示着试验版 `1288453`。
+- **已验证基线**：代码与产物提交至 `1288453`（本地 `main` 与 `origin/main` 均同步在 `1288453`）；`pwsh -File scripts/build.ps1` 验证通过，独立终审零阻塞。
+- **仓库与分支现场**：当前位于 `feature/initial-profile` 分支（含本次收尾台账更新），`origin` 指向 `https://github.com/EtherealVoyage/EtherealVoyage.git`，`main` 分支未被擅自修改，无后台进程或运行中子代理，零已安装 npm 包。
+- **红灯边界提醒**：任何新页面文案/模块增减、安装 npm 包、修改或合并 `main`、执行 `git push` 均须提前向 Warren 请示确认。

@@ -15,11 +15,12 @@ sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="repla
 
 # 集中护栏阈值：
 # - PROTECTED_BRANCHES：把“禁改 main”红线前置到提交阶段，强制日常改动都在 feature/* 分支推进；
-# - DOC_CHAR_LIMITS：硬卡常驻指导与进度账本长度，避免新对话或新模型接手时被膨胀的历史流水账撑爆上下文
+# - DOC_CHAR_LIMITS：按完整档治理规范硬卡常驻指导、进度账本与技术决定档案长度，避免新对话接手时被膨胀的历史流水账撑爆上下文
 PROTECTED_BRANCHES = {"main", "master"}
 DOC_CHAR_LIMITS = {
     "AGENTS.md": 4000,
     "docs/progress.md": 5000,
+    "docs/decisions.md": 8000,
 }
 
 

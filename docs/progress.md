@@ -1,36 +1,37 @@
-# 进度账本与关键决定（EtherealVoyage GitHub Profile）
+# 进度账本与跨对话交接（EtherealVoyage v2 双层联动重构）
 
-## 1. 验收项状态
-（仅使用五档受控状态：`未做 / 进行中 / 已自测 / 已实测通过 / 有问题`；`已实测通过` 仅由 Warren 亲手实测确认后标记）
+## 1. 四阶段施工总路线图
 
-| 编号 | 验收项 | 当前状态 | 客观证据（提交号 / 校验结果） |
+| 阶段 | 阶段目标与交付范围 | 当前状态 | 客观证据（提交号 / 验证结果） |
 | --- | --- | --- | --- |
-| A1 | 视觉选型与定稿单卡核对 | 已实测通过 | `7b56cbe` 挑款后 Warren 拍板 `ocean-horizon`；`3f2f492` 收敛单卡验收页直连正式产物 |
-| A2 | 排版与文案准确 | 已自测 | `3f2f492` / `1288453`；无 `— C. G. Jung` 落款，`verify.mjs` 与独立终审核验纯英文署名及 Slogan 准确 |
-| A3 | GitHub 深/浅背景兼容 | 已自测 | `3f2f492`；固定深黑圆角卡片 + 极细描边，预览页支持深/浅背景核对 |
-| A4 | 窄屏移动端适配 | 已自测 | `3f2f492`；正式产物保留 `hero-wide.svg`（900px）与 `hero-narrow.svg`（420px），零裁切 |
-| A5 | 自动化构建与安全校验 | 已自测 | `1288453`；`pwsh -File scripts/build.ps1` 输出 `BUILD_EXIT_CODE=0`，宽版 `80.85 KB`（629 点）/ 窄版 `48.92 KB`（347 点），无 `<script>`/外链，独立只读终审零阻塞通过 |
-| A6 | GitHub 线上实测 | 进行中 | `1288453` 已并入 `main` 并推至 `origin/main`；2026-12-17 Warren 确认在 GitHub 主页已看到动画，同时明确本版仅作试验并非最终成品，至此停止继续验收并收尾封存 |
+| Phase 1 | 立规建档与新分支基线：切出 `feature/v2-overhaul`，完成完整档五份 MD 文档落地、钩子字数阈值升级、现有构建冒烟测试与零背景子代理方案/文档核查 | 进行中 | 本轮正在执行钩子校验、冒烟构建与子代理审查 |
+| Phase 2 | GitHub 整版纯黑主页重构：确认授权后安装本地离线转曲开发包（`opentype.js` + 开源几何字体），重构 `config.json`、`render.mjs`、`verify.mjs`，产出转曲固化的自漫游 3D 发光粒子球 `hero-wide/narrow.svg` 与 `bento-wide/narrow.svg` 及新 `README.md` | 未做 | 待 Phase 1 经 Warren 确认后推进 |
+| Phase 3 | 全屏 20 万粒子交互门户与双模预览台：在 `site/` 实现原生 WebGL2 GPGPU 粒子球（球面 Curl-Noise 自漫游 + 鼠标风吹/旋涡/拉丝/弹簧回弹 + 移动端 6.5 万粒子降级 + 2D Canvas 兜底），升级 `preview/index.html` 双模实景工作台并纳入 `build.ps1` 统一校验 | 未做 | 待 Phase 2 闭环后推进 |
+| Phase 4 | 接手测试、终审、实测与授权上线：执行完整档零背景接手测试并交付最终审查提示词；由 Warren 按 `docs/acceptance.md` 亲手实测本地双端；获明确授权后更新线上 `EtherealVoyage` 主页、发布 `etherealvoyage.github.io` 并配套完善 GitHub 左侧资料栏与置顶仓库 | 未做 | 待 Phase 3 闭环后推进 |
 
-## 2. 关键技术决定与踩坑记录（试验期结论归档）
-- **2026-12-15 · 放弃 `lowlighter/metrics` 与定时重绘**：停更于 2023-12-18 且依赖重型 Docker/Puppeteer；改用本地静态自绘 SVG + 原生 CSS 动画，零成本、零维护。
-- **2026-12-15 · 零 npm 依赖起步**：基于 Node.js v24.13.1 标准库与现代无衬线系统字体栈；`opentype.js` 始终未安装。
-- **2026-12-15 · 忽略个人通用手册**：`.gitignore` 排除 `project-playbook.md`，避免进入公开仓库。
-- **2026-12-15 · 双波干涉粒子海数学模型**：静态基准面设为平整 3D 透视平面（`worldY = 0`），通过三层节点嵌套纯正弦动画与 10 级景深振幅、40 档相位步进驱动 100% 动态峰谷流转与明暗缩放。
-- **2026-12-15 · 【已证伪，v2 禁止重踩】两类动画错路**：① 用 4 个 `linear` 关键帧模拟椭圆轨道 + 硬切 3 层景深振幅（`3e48dc8`），点阵会走出菱形折角且层间出现撕裂断层；② 把约 `90px` 落差的山峰山谷与大小明暗写死在静态初始坐标里，动画只做几像素微振（`d77ba45`、`17d9061`），导致“高的永远高、低的永远低”，像假山原地抖动而非海浪推进。后续动效须保持静态基准平齐，或先对标成熟开源数学模型再动手。
-- **2026-12-15/17 · GitHub 主页沙箱与激活经验**：README 沙箱禁用 JS 与鼠标事件（鼠标跟随波纹需另建 GitHub Pages `etherealvoyage.github.io`）；此外空库首次直推 `main` 后主页未立即挂载 README，需在仓库主页点 `Share to profile` 或切换一次 `Private -> Public` 触发索引（2026-12-17 已确认线上生效）。
-- **2026-12-17 · v1 试验版收尾结论**：`ocean-horizon` 单卡在真实 GitHub 主页中体量过小（仅 `900×340` 一小块）且缺完整版式与定制字体。Warren 明确该版仅作技术试验收尾，真正想要的成品将由新对话另行设计与重做。
-- **2026-12-17 · 全量源码备注整改（`b2d25c0`）**：对 6 个手写源码文件完成中文备注整改（补齐 `render.mjs` 禁区与三层嵌套原因、各脚本隐含前提及 `preview/index.html` 交互/耦合约定，清理表面废话注释）；零逻辑变更，`build.ps1` 验证 `BUILD_EXIT_CODE=0`，独立只读审查通过。
+## 2. 实测验收项状态（对应 `docs/acceptance.md`）
+（严格使用五档受控状态：`未做 / 进行中 / 已自测 / 已实测通过 / 有问题`；`已实测通过` 仅由 Warren 亲手实测确认后标记）
 
-## 3. 试验版收尾与后续新对话起步建议
-- **本版收尾结论**：v1 试验版链路（配置驱动生成 + SVG 安全体积校验 + `EtherealVoyage/EtherealVoyage` 同名库线上展示）已完整跑通并在此收尾封存。
-- **后续新对话建议动作**：
-  1. 重新与 Warren 对齐真正想要的成品体量、视觉结构与信息内容（如 Bento 多格主页、固化设计字体 `opentype.js`、项目/简介卡片或联动独立 GitHub Pages 网页），同步重写 `docs/requirements.md`（勿受限于 v1 的“只做单卡”旧边界）；
-  2. 基于 `feature/initial-profile` 最新基线（含 `858c6c1` 禁区记录与 `b2d25c0` 源码备注）或经授权同步 `main` 后新开 `feature/<new-name>` 分支推进，成品验收后再按红灯规则请示合并 `main` 并以 `ALLOW_PROFILE_PUSH=1` 推送替换线上试验版；
-  3. 顺手可改进的 P2 小项：`scripts/verify.mjs` 存在未用导入 `join` 及 `<style>` 内 `url(http...)` 待补查；`scripts/render.mjs` 存在未用字段 `label`。
+| 编号 | 验收项简称 | 当前状态 | 客观证据（提交号 / 校验结果） |
+| --- | --- | --- | --- |
+| A1 | GitHub 主页整版体量与模块结构 | 未做 | 待 Phase 2 & Phase 3 预览台落地 |
+| A2 | 主页 3D 粒子球自漫游质感 | 未做 | 待 Phase 2 渲染落地 |
+| A3 | 固化设计字体与英文文案准确 | 未做 | 待 Phase 2 离线转曲落地 |
+| A4 | GitHub 深/浅背景与手机窄屏适配 | 未做 | 待 Phase 2 宽窄双版 SVG 落地 |
+| A5 | 全屏门户 20 万粒子静置与鼠标风吹手感 | 未做 | 待 Phase 3 `site/` WebGL2 落地 |
+| A6 | 交互门户窄屏降级与后台休眠保护 | 未做 | 待 Phase 3 `site/` 自适应与休眠逻辑落地 |
+| A7 | 唯一脚本构建与安全体积硬校验 | 未做 | Phase 1 保持旧基线冒烟 `BUILD_EXIT_CODE=0`；v2 新规则待 Phase 2~3 扩展 |
+| A8 | 线上双端发布与一键跳转闭环 | 未做 | 待 Phase 4 Warren 实测并单次授权 `ALLOW_PROFILE_PUSH=1` 后执行 |
 
-## 4. 交接段（供新对话直接接手）
-- **当前状态**：v1 试验版已收尾归档；线上 `https://github.com/EtherealVoyage` 当前展示着试验版 `1288453`。
-- **已验证基线**：代码与产物发布于 `1288453`（本地 `main` 与 `origin/main` 均同步在 `1288453`），源码备注整改于 `feature/initial-profile` 提交为 `b2d25c0`；`pwsh -File scripts/build.ps1` 验证通过，独立终审与备注审查均零阻塞。
-- **仓库与分支现场**：当前位于 `feature/initial-profile` 分支（含 `b2d25c0` 与本次台账更新），`origin` 指向 `https://github.com/EtherealVoyage/EtherealVoyage.git`，`main` 分支未被擅自修改，无后台进程或运行中子代理，零已安装 npm 包。
-- **红灯边界提醒**：任何新页面文案/模块增减、安装 npm 包、修改或合并 `main`、执行 `git push` 均须提前向 Warren 请示确认。
+## 3. 历史基线归档摘要
+- **v1 试验版封存基线**：线上 `main` 与 `origin/main` 当前停留在 `1288453`（单张 `900×340` `ocean-horizon` 海浪小卡片试验版），源码中文备注整改封存于 `feature/initial-profile` 分支 `dc3ffcb`（含 `b2d25c0` 备注提交与 `858c6c1` 禁区记录）。2026-12-17 Warren 拍板推翻 v1 单卡设计，启动本 v2 双层联动全面重构；v1 踩坑禁令已完整迁入 `docs/decisions.md` 第 2 节。
+
+## 4. 交接段（供新对话或下一阶段直接接手）
+- **当前目标**：完成 Phase 1（完整档五份项目治理与规格文档建档 + `pre-commit.py` 升级），为后续阶段或任意新对话提供零失忆的完整规格基线。
+- **已验证成果**：已拆解对标网站 `equaldcdn.com` 首屏 20 万粒子 GPGPU 三层球体机制，与 Warren 对齐确认“GitHub 整版双画幅纯黑主页 + `etherealvoyage.github.io` 原生 WebGL2 交互门户”架构、全部模块范围、英文文案及完整档治理方案；基于 `dc3ffcb` 切出新分支 `feature/v2-overhaul` 并写入五份完整档文档与 `pre-commit.py` 阈值升级。
+- **未完成项（下一步紧接动作）**：
+  1. 待 Warren 过目确认 Phase 1 文档并确认进入 Phase 2 后，在项目根目录初始化 `package.json` 并安装已申报的本地离线转曲开发依赖（`opentype.js` 与含静态 `.woff`/`.ttf` 的开源几何无衬线字体包）；
+  2. 按 `docs/requirements.md` 与 `docs/decisions.md` 重构 `data/config.json`、`scripts/render.mjs`、`scripts/verify.mjs`（顺手清理 `render.mjs` 旧海浪未用字段 `label` 与 `verify.mjs` 未用导入 `join`，补齐 `<style>` 内 `url(http...)` / `@import` 外链拦截，并改为按 `hero`/`bento` 分画幅校验无障碍语义文案），生成 `hero-wide/narrow.svg` 与 `bento-wide/narrow.svg` 并跑通 `pwsh -File scripts/build.ps1`；
+  3. 紧接着推进 Phase 3（`site/` 原生 WebGL2 20 万粒子交互门户 + `preview/index.html` 双模实景工作台）。
+- **现场状态**：当前分支为 `feature/v2-overhaul`（切自 `dc3ffcb`），`main` 分支保持在 `1288453` 未动，尚未安装任何 npm 包，无常驻后台进程。
+- **Warren 已授权范围与红线提醒**：Warren 已于 2026-12-17 批准 v2 总体规划并要求先完成文档建档工作；进入 Phase 2 实际执行 `npm install` 前须确认 Warren 已点头放行阶段 2，任何触碰 `main` 分支或对外 `git push` 操作须在 Phase 4 本地实测通过后单独请示。

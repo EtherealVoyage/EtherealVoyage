@@ -9,13 +9,14 @@ const CONFIG_PATH = new URL('data/config.json', ROOT);
 const ASSETS_DIR = new URL('assets/', ROOT);
 const README_PATH = new URL('README.md', ROOT);
 
-// v2 硬性阈值（见 docs/requirements.md 第 3 节）：单文件 <= 200 KB（204,800 字节），作品舱 <= 6 项，粒子数按宽窄版分档卡死
+// v2 硬性阈值（见 docs/requirements.md 第 3 节）：单文件 <= 200 KB（204,800 字节），作品舱 <= 6 项；
+// Hero 粒子球采用 <path> 零长度圆头线段打包，同时校验微粒总数区间与 <path> 节点上限以兼顾视觉密度与渲染流畅度
 const MAX_SVG_BYTES = 200 * 1024;
 const MAX_LAB_ITEMS = 6;
 const REQUIRED_SVGS = ['hero-wide.svg', 'hero-narrow.svg', 'bento-wide.svg', 'bento-narrow.svg'];
 const PARTICLE_BUDGET = {
-  'hero-wide.svg': { min: 800, max: 1500 },
-  'hero-narrow.svg': { min: 450, max: 900 },
+  'hero-wide.svg': { min: 10000, max: 20000, maxPaths: 450, cx: 648, cy: 248, radius: 176 },
+  'hero-narrow.svg': { min: 4500, max: 10000, maxPaths: 400, cx: 210, cy: 166, radius: 102 },
 };
 
 // 同步拦截属性级与 <style> 块级外链（修复 v1 遗留的 CSS url(http...) 与 @import 盲区）；
@@ -46,10 +47,25 @@ function escapeXmlAttr(str) {
     .replace(/"/g, '&quot;');
 }
 
-// 统计 id="sphere-particles" 容器内的 <circle> 数量：只计粒子球本体，不误算左上角微标或胶囊状态点
-function countSphereParticles(content) {
+// 从 <style> 中解析粒子路径类的半线宽（用于全周期外沿包络校验），并核验关键 CSS 渲染规则是否落位在目标选择器内
+function parseSphereCss(content) {
+  const styleMatch = content.match(/<style>([\s\S]*?)<\/style>/i);
+  const styleText = styleMatch ? styleMatch[1] : '';
+  const hasDotRule =
+    /#sphere-particles\s+path\s*\{[^}]*stroke-linecap\s*:\s*round/i.test(styleText) &&
+    /#sphere-particles\s+path\s*\{[^}]*vector-effect\s*:\s*non-scaling-stroke/i.test(styleText);
+  const hasOrigin = /transform-origin\s*:\s*0\s+0/i.test(styleText);
+  const halfStrokes = {};
+  for (const m of styleText.matchAll(/#sphere-particles\s+\.([a-z0-9_-]+)\s*\{[^}]*stroke-width\s*:\s*([0-9.]+)px/gi)) {
+    halfStrokes[m[1]] = Number(m[2]) / 2;
+  }
+  return { hasDotRule, hasOrigin, halfStrokes };
+}
+
+// 严格按 M/m 零长度圆点语法解析路径，并结合父级 transform 栈验证每颗粒子在 360° 整周期旋转下均严格锁在球体半径内
+function inspectSphereParticles(content, budget = null) {
   const startIdx = content.indexOf('id="sphere-particles"');
-  if (startIdx === -1) return -1;
+  if (startIdx === -1) return null;
   // 按 <g> 嵌套深度匹配粒子球容器的闭合标签，避免正则贪婪匹配跨出容器边界
   const openTagStart = content.lastIndexOf('<g', startIdx);
   let depth = 0;
@@ -69,9 +85,111 @@ function countSphereParticles(content) {
       depth++;
     }
   }
-  if (endIdx === -1) return -1;
+  if (endIdx === -1) return null;
   const block = content.slice(openTagStart, endIdx);
-  return (block.match(/<circle\b/g) || []).length;
+  const { halfStrokes } = parseSphereCss(content);
+
+  const strictDotPath = /^M-?\d+(?: \d+|-\d+)h0(?:m-?\d+(?: \d+|-\d+)h0)*$/;
+  const cmdRegex = /([Mm])(-?\d+)(?: (-?\d+)|(-\d+))h0/g;
+  const stack = [{ cx: null, cy: null, sx: 1, sy: 1, ty: 0 }];
+  let dotCount = 0;
+  let pathCount = 0;
+  let invalidPaths = 0;
+  let outOfBoundsCount = 0;
+  let maxOuterDist = 0;
+
+  const tokenRegex = /<\/?g\b[^>]*>|<path\b[^>]*>/gi;
+  let tok;
+  while ((tok = tokenRegex.exec(block)) !== null) {
+    const tag = tok[0];
+    if (tag.startsWith('</g')) {
+      if (stack.length > 1) stack.pop();
+      continue;
+    }
+    if (tag.startsWith('<g')) {
+      const top = stack[stack.length - 1];
+      const next = { ...top };
+      const tfMatch = tag.match(/\btransform="([^"]*)"/i);
+      if (tfMatch) {
+        const tf = tfMatch[1];
+        const trMatch = tf.match(/translate\(\s*([+-]?[0-9.]+)\s+([+-]?[0-9.]+)\s*\)/i);
+        if (trMatch) {
+          const tx = Number(trMatch[1]);
+          const ty = Number(trMatch[2]);
+          if (next.cx === null) {
+            next.cx = tx;
+            next.cy = ty;
+          } else {
+            next.ty += ty;
+          }
+        }
+        const scMatch = tf.match(/scale\(\s*([+-]?[0-9.]+)(?:\s+([+-]?[0-9.]+))?\s*\)/i);
+        if (scMatch) {
+          const sx = Number(scMatch[1]);
+          const sy = scMatch[2] !== undefined ? Number(scMatch[2]) : sx;
+          next.sx *= sx;
+          next.sy *= sy;
+        }
+      }
+      if (!tag.endsWith('/>')) stack.push(next);
+      continue;
+    }
+
+    pathCount++;
+    const dMatch = tag.match(/\bd="([^"]*)"/i);
+    if (!dMatch || !strictDotPath.test(dMatch[1])) {
+      invalidPaths++;
+      continue;
+    }
+
+    const frame = stack[stack.length - 1];
+    const clsMatch = tag.match(/\bclass="([^"]*)"/i);
+    const halfStroke = clsMatch ? halfStrokes[clsMatch[1]] ?? 0 : 0;
+    const validAnchor = !budget || (Math.abs((frame.cx ?? -1) - budget.cx) < 1e-6 && Math.abs((frame.cy ?? -1) - budget.cy) < 1e-6);
+
+    let px = 0;
+    let pz = 0;
+    cmdRegex.lastIndex = 0;
+    let cm;
+    while ((cm = cmdRegex.exec(dMatch[1])) !== null) {
+      const x = Number(cm[2]);
+      const z = Number(cm[3] ?? cm[4]);
+      if (cm[1] === 'M') {
+        px = x;
+        pz = z;
+      } else {
+        px += x;
+        pz += z;
+      }
+      dotCount++;
+
+      if (budget) {
+        if (!validAnchor) {
+          outOfBoundsCount++;
+          continue;
+        }
+        const r = Math.hypot(px, pz);
+        const a = (frame.sy * frame.sy - frame.sx * frame.sx) * r * r;
+        const b = 2 * frame.sy * frame.sy * r * frame.ty;
+        const c = frame.sx * frame.sx * r * r + frame.sy * frame.sy * frame.ty * frame.ty;
+        const sOpt =
+          Math.abs(a) <= 1e-12
+            ? frame.ty >= 0
+              ? 1
+              : -1
+            : Math.max(-1, Math.min(1, -b / (2 * a)));
+        const maxCenter = Math.sqrt(Math.max(0, a * sOpt * sOpt + b * sOpt + c));
+        const outer = maxCenter + halfStroke;
+        if (outer > maxOuterDist) maxOuterDist = outer;
+        if (outer > budget.radius) outOfBoundsCount++;
+      }
+    }
+  }
+
+  const allPathTags = (block.match(/<path\b/gi) || []).length;
+  if (pathCount !== allPathTags) invalidPaths += Math.abs(allPathTags - pathCount);
+  const legacyCircles = (block.match(/<circle\b/g) || []).length;
+  return { dotCount, pathCount, invalidPaths, outOfBoundsCount, maxOuterDist, legacyCircles };
 }
 
 async function verifySvgFile(filePath, fileName, cfg) {
@@ -140,14 +258,35 @@ async function verifySvgFile(filePath, fileName, cfg) {
     if (!/prefers-reduced-motion\s*:\s*reduce/i.test(content)) {
       errors.push(`${fileName}: 缺少 prefers-reduced-motion: reduce 减少动画暂停规则`);
     }
+    const sphereCss = parseSphereCss(content);
+    if (!sphereCss.hasDotRule) {
+      errors.push(`${fileName}: #sphere-particles path 规则缺少 stroke-linecap:round 或 vector-effect:non-scaling-stroke`);
+    }
+    if (!sphereCss.hasOrigin) {
+      errors.push(`${fileName}: <style> 缺少 transform-origin:0 0 旋转中心声明`);
+    }
 
     const budget = PARTICLE_BUDGET[fileName];
     if (budget) {
-      const count = countSphereParticles(content);
-      if (count < 0) {
-        errors.push(`${fileName}: 未找到 id="sphere-particles" 粒子球容器`);
-      } else if (count < budget.min || count > budget.max) {
-        errors.push(`${fileName}: 粒子球点元素数量 ${count} 超出规定区间 [${budget.min}, ${budget.max}]`);
+      const stats = inspectSphereParticles(content, budget);
+      if (!stats) {
+        errors.push(`${fileName}: 未找到闭合完整的 id="sphere-particles" 粒子球容器`);
+      } else {
+        if (stats.legacyCircles > 0) {
+          errors.push(`${fileName}: id="sphere-particles" 内残留 ${stats.legacyCircles} 个旧版逐点 <circle> 元素`);
+        }
+        if (stats.invalidPaths > 0) {
+          errors.push(`${fileName}: id="sphere-particles" 内存在 ${stats.invalidPaths} 条非法微粒路径语法`);
+        }
+        if (stats.outOfBoundsCount > 0) {
+          errors.push(`${fileName}: 检测到 ${stats.outOfBoundsCount} 颗微粒在旋转周期内越出半径 ${budget.radius}px（最大 ${stats.maxOuterDist.toFixed(3)}px）`);
+        }
+        if (stats.dotCount < budget.min || stats.dotCount > budget.max) {
+          errors.push(`${fileName}: 粒子球微粒总数 ${stats.dotCount} 超出规定区间 [${budget.min}, ${budget.max}]`);
+        }
+        if (stats.pathCount === 0 || stats.pathCount > budget.maxPaths) {
+          errors.push(`${fileName}: 粒子球 <path> 路径层数量 ${stats.pathCount} 超出规定区间 [1, ${budget.maxPaths}]`);
+        }
       }
     }
   } else if (fileName.startsWith('bento-')) {
@@ -252,7 +391,19 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`校验通过：共检查 ${files.length} 个 SVG 文件，安全/体积/粒子数/转曲与 README 链接全部合规。`);
+  // 打印 Hero 双端颗粒密度与路径层摘要，供构建验收直观核对
+  const heroSummaries = [];
+  for (const heroName of ['hero-wide.svg', 'hero-narrow.svg']) {
+    const heroContent = await readFile(new URL(heroName, ASSETS_DIR), 'utf8');
+    const stats = inspectSphereParticles(heroContent);
+    if (stats) {
+      heroSummaries.push(`${heroName}: ${stats.dotCount} 颗微粒 / ${stats.pathCount} 条 <path>`);
+    }
+  }
+
+  console.log(
+    `校验通过：共检查 ${files.length} 个 SVG 文件（${heroSummaries.join('；')}），安全/体积/粒子数/转曲与 README 链接全部合规。`
+  );
 }
 
 main().catch((err) => {

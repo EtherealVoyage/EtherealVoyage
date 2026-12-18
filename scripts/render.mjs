@@ -249,295 +249,222 @@ function createGlyphAtlas(fonts) {
   return { measureText, wrapText, renderTextRun, renderDefs };
 }
 
-// 低频三维平滑噪声：仅用于给外球壳增加有机星云丝缕密度与微弱半径起伏（0.955..1.002 * R），绝不用来写死静态明暗
-function organicSphereNoise(x, y, z) {
-  const n1 = Math.sin(x * 3.1 + y * 2.4 - z * 2.7) * Math.cos(y * 3.5 - z * 2.1 + x * 1.9);
-  const n2 = Math.sin(z * 5.2 - x * 4.3 + y * 3.8) * 0.45;
-  return clamp((n1 + n2) / 1.45, -1, 1);
+// 三维值噪声（整数格点哈希 + 平滑三线性插值，输出 0..1）：仅用于调制球面撒点接受率以生成细微有机星尘团簇；
+// 弃用旧版 sin/cos 乘积伪噪声，避免三角函数周期叠加在万级细颗粒下显出规则网格条纹
+function createValueNoise3(seed) {
+  const hash = (x, y, z) => {
+    let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177) ^ seed;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  return (x, y, z) => {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const zi = Math.floor(z);
+    const tx = smoothstep(0, 1, x - xi);
+    const ty = smoothstep(0, 1, y - yi);
+    const tz = smoothstep(0, 1, z - zi);
+    const c = (dx, dy, dz) => hash(xi + dx, yi + dy, zi + dz);
+    const y0 = lerp(lerp(c(0, 0, 0), c(1, 0, 0), tx), lerp(c(0, 1, 0), c(1, 1, 0), tx), ty);
+    const y1 = lerp(lerp(c(0, 0, 1), c(1, 0, 1), tx), lerp(c(0, 1, 1), c(1, 1, 1), tx), ty);
+    return lerp(y0, y1, tz);
+  };
+}
+
+// 球体版面基准：严格保留 Phase 2 已确认的圆心与半径，确保与左侧转曲文案呼吸间距不变
+const SPHERE_LAYOUT = {
+  wide: { cx: 648, cy: 248, radius: 176, dotCount: 15600, rimCount: 1150 },
+  narrow: { cx: 210, cy: 166, radius: 102, dotCount: 5400, rimCount: 560 },
+};
+
+// 三层连续衔接的同心球壳（84% 集中于 0.942~1.0R 外壳以形成几何菲涅尔临边加密，16% 留给中内核填实纵深并保持球心深邃透黑）：
+// - 每层内所有纬度环共享同一自转周期，构成严格的三维刚体旋转 SO(3)，保证噪声团簇长时运行也绝不产生环间水平撕裂；
+// - 三层各自采用不同的自转轴倾角与非公度周期，叠加出柔和的多层立体交错漫游感；
+// - ringStep 按各层径向厚度在 22° 视点仰角下的屏幕投影带宽设定（外壳 2.75/1.85px 保证赤道投影重叠率宽版 1.50x / 窄版 1.29x，计入微粒线宽后均 >1.7x，中内核放宽步长控制 DOM 节点数）
+const SPHERE_SHELLS = [
+  { key: 'sa', share: 0.84, rMin: 0.942, rMax: 1.0, axisDeg: -16, period: 96, bright: 0.11, stepWide: 2.75, stepNarrow: 1.85 },
+  { key: 'sb', share: 0.11, rMin: 0.66, rMax: 0.945, axisDeg: 14, period: 148, bright: 0.06, stepWide: 8.5, stepNarrow: 5.5 },
+  { key: 'sc', share: 0.05, rMin: 0.22, rMax: 0.68, axisDeg: -32, period: 210, bright: 0.03, stepWide: 14.0, stepNarrow: 9.0 },
+];
+
+// 视点仰角 22°（sin≈0.3746, cos≈0.9272）：既让前后半球反向流转的椭圆弧度清晰可辨，又与外壳厚度配合消除赤道环间条纹
+const CAMERA_ELEVATION = (22 * Math.PI) / 180;
+// 路径内部以 0.5px 为整数网格单位：消除整像素栅格感，同时保证路径内全部为纯整数坐标，规避小数点连续粘连的 SVG 语法歧义
+const DOT_UNIT = 0.5;
+
+// 将同一纬度环上的平面坐标打包为单条 <path>：利用零长度线段（h0）配合圆头线帽（stroke-linecap: round）绘制微米级圆点。
+// 按极角排序并去重重叠格点后以相对 m 指令串联，平均每颗颗粒仅占 ~7.5 字节；Math.trunc 向零取整保证量化后绝不越出球体截面圆
+function packDots(points) {
+  const sorted = points
+    .map(([x, z]) => [Math.trunc(x / DOT_UNIT) || 0, Math.trunc(z / DOT_UNIT) || 0])
+    .sort((p, q) => Math.atan2(p[1], p[0]) - Math.atan2(q[1], q[0]) || (p[0] * p[0] + p[1] * p[1]) - (q[0] * q[0] + q[1] * q[1]));
+
+  let d = '';
+  let px = 0;
+  let pz = 0;
+  let count = 0;
+
+  for (let i = 0; i < sorted.length; i++) {
+    const [x, z] = sorted[i];
+    if (count > 0 && x === px && z === pz) continue;
+    if (count === 0) {
+      d += `M${x}${z < 0 ? z : ` ${z}`}h0`;
+    } else {
+      const dx = x - px;
+      const dz = z - pz;
+      d += `m${dx}${dz < 0 ? dz : ` ${dz}`}h0`;
+    }
+    px = x;
+    pz = z;
+    count++;
+  }
+  return { d, count };
 }
 
 /**
- * 构建对标 equaldcdn.com 三层结构的 3D 自漫游发光粒子球
- * 防踩坑架构约束（见 docs/decisions.md D2 及第 2 节历史禁令）：
- * 1. 严禁 4 帧 linear 椭圆轨道（25%/75% 会折成菱形）与 3 档硬切景深（会出现断层）；全部周期运动采用 2 端点
- *    + cubic-bezier(0.37, 0, 0.63, 1) 正弦缓动与 8 档连续振幅递进；
- * 2. 严禁把明暗高光写死在静态坐标上只靠微振假装流动；每颗粒子通过两层非公度周期（11.4s × 7.9s）嵌套叠加，
- *    在局部切平面内走出连续弯曲的 Lissajous 漫游轨道并伴随动态明暗/缩放呼吸；
- * 3. 外层 <g transform="translate(sx,sy) rotate(deg)"> 将局部 +X 轴连续对齐每颗粒子真实的 3D 球面切向流方向，
- *    使边缘高光环严格沿球体轮廓切线流动而不穿出球外，同时所有节点共用 transform-origin: 0 0 以压缩 SVG 体积。
+ * 构建对标 equaldcdn.com 首屏质感的纯 SVG 高密度 3D 自漫游粒子球
+ * 核心几何与防踩坑约束（见 docs/decisions.md D2 及第 2 节历史禁令）：
+ * 1. 正交倾斜球面投影：将三维球壳按自转轴高度切分为纬度环，环内点在局部水平面 (x, z) 内做 360° 匀速圆周旋转，
+ *    外层以 scale(1, sin22°) 压扁为屏幕椭圆。前半球与后半球颗粒自然反向滑行产生真实三维视差，且旋转不改变到球心距离，所有颗粒永不出界；
+ * 2. 避开多关键帧直线插值与烘焙静态明暗：仅使用单段 linear 360° 连续旋转，立体受光体积感由顶层纯黑透明度径向遮罩 #sphereShade 实时调制；
+ * 3. 非均匀缩放（scaleY = 0.3746 * scaleX）会把普通描边压扁，颗粒路径必须声明 vector-effect: non-scaling-stroke，使 h0 圆头线帽在屏幕空间保持正圆。
  */
-function buildParticleSphere(width, height, narrow) {
+function buildParticleSphere(narrow) {
   const rand = mulberry32(narrow ? 20261217 : 20261218);
+  const noise = createValueNoise3(narrow ? 7331 : 7349);
+  const { cx, cy, radius, dotCount, rimCount } = narrow ? SPHERE_LAYOUT.narrow : SPHERE_LAYOUT.wide;
+  const tiltK = Math.sin(CAMERA_ELEVATION);
+  const tiltC = Math.cos(CAMERA_ELEVATION);
 
-  // 宽版球体居右偏中（上右下均留约 72~76px 画廊边距，与左下格言末字保持约 33px 呼吸走廊）；窄版水平居中偏上
-  const cx = narrow ? 210 : 648;
-  const cy = narrow ? 166 : 248;
-  const radius = narrow ? 102 : 176;
-  const camDist = radius * 4.25;
+  const speedCss = [];
+  const shellMarkup = [];
+  let totalDots = 0;
 
-  // 严格落在 docs/requirements.md 规定的节点预算内（宽版 800~1500，窄版 450~900），目标宽版 1160 / 窄版 670
-  const shellCount = narrow ? 490 : 860;
-  const coreCount = narrow ? 65 : 110;
-  const rimCount = narrow ? 115 : 190;
+  for (const shell of SPHERE_SHELLS) {
+    const ringStep = narrow ? shell.stepNarrow : shell.stepWide;
+    const target = Math.round(dotCount * shell.share);
+    const rings = new Map();
+    let sampled = 0;
 
-  // 对标 D2 侧上方主光向量 normalize(-0.45, 0.6, 1.0) 与微倾自转轴，塑造深空立体明暗过渡
-  const lightLen = Math.hypot(-0.45, 0.6, 1.0);
-  const lx = -0.45 / lightLen;
-  const ly = 0.6 / lightLen;
-  const lz = 1.0 / lightLen;
+    while (sampled < target) {
+      // 单位球面阿基米德等面积均匀采样（u = cosθ ∈ [-1,1]），彻底杜绝经纬网格在两极扎堆；
+      // 接受率保底 0.30、峰值 1.0（约 3.3:1 星云丝缕团簇，且贴合两倍频值噪声聚集区间），兼具均匀全覆盖与有机暗隙肌理
+      const u = rand() * 2 - 1;
+      const phi = rand() * Math.PI * 2;
+      const s = Math.sqrt(1 - u * u);
+      const nx = s * Math.cos(phi);
+      const ny = u;
+      const nz = s * Math.sin(phi);
+      const n = 0.55 * noise(nx * 4.2 + 11, ny * 4.2, nz * 4.2) + 0.45 * noise(nx * 8.8, ny * 8.8 + 5, nz * 8.8);
+      if (rand() > 0.3 + 0.7 * smoothstep(0.36, 0.64, n)) continue;
 
-  const axisLen = Math.hypot(0.28, 0.92, 0.24);
-  const ax = 0.28 / axisLen;
-  const ay = 0.92 / axisLen;
-  const az = 0.24 / axisLen;
+      // 内核采用平方根径向分布避免球心过度聚成亮斑，外中壳采用均匀厚度分布
+      const radialT = shell.key === 'sc' ? Math.sqrt(rand()) : rand();
+      const rho = radius * (shell.rMin + (shell.rMax - shell.rMin) * radialT);
+      let x = nx * rho;
+      let z = nz * rho;
+      const ringIdx = Math.round((ny * rho) / ringStep);
+      const ringY = ringIdx * ringStep;
 
-  const phaseSteps = 36;
-  const depthBands = 8;
-  const rimBands = 3;
-
-  // 按四档星光色温分组包裹，避免每颗 <circle> 重复写 fill 属性导致体积膨胀
-  const colorLayers = {
-    backDust: [],
-    coreDust: [],
-    shellMain: [],
-    rimBright: [],
-  };
-
-  function pushParticle({ x, y, z, layer, isRim }) {
-    const persp = camDist / (camDist - z);
-    const sx = cx + x * persp;
-    // SVG 纵轴向下为正，世界坐标系 +Y 向上需取反投影
-    const sy = cy - y * persp;
-
-    if (sx < -20 || sx > width + 20 || sy < -20 || sy > height + 20) return;
-
-    const len = Math.max(1e-4, Math.hypot(x, y, z));
-    const nx = x / len;
-    const ny = y / len;
-    const nz = z / len;
-
-    // 侧上方定向光照 + 正面可见度衰减 + 菲涅尔边缘增亮
-    const ndotl = clamp(nx * lx + ny * ly + nz * lz, 0, 1);
-    const frontFactor = smoothstep(-0.85, 0.92, nz);
-    const fresnel = Math.pow(1 - Math.abs(nz), 2.2);
-
-    // 计算局部切平面流向角（rotate）：边缘高光环严格沿屏幕圆周切线滑动，主体球壳按 cross(N, swirlAxis) 沿三维球面切向流转
-    let angleDeg;
-    if (isRim) {
-      angleDeg = Math.round((Math.atan2(sy - cy, sx - cx) * 180) / Math.PI + 90);
-    } else {
-      const tx = ny * az - nz * ay;
-      const ty = nz * ax - nx * az;
-      // 投影到屏幕坐标系（y 取反）；极点附近叉积趋零时退化为圆周切向角
-      if (Math.hypot(tx, ty) < 0.08) {
-        angleDeg = Math.round((Math.atan2(sy - cy, sx - cx) * 180) / Math.PI + 90);
-      } else {
-        angleDeg = Math.round((Math.atan2(-ty, tx) * 180) / Math.PI);
+      // 吸附到离散环高后严格按球截面最大半径回缩（留 0.6px 线帽半宽余量），从几何根源锁死颗粒绝不越过球体边界
+      const safeR = radius - 0.6;
+      const maxPlanar = Math.sqrt(Math.max(0, safeR * safeR - ringY * ringY));
+      if (maxPlanar < DOT_UNIT * 2) continue;
+      const planar = Math.hypot(x, z);
+      if (planar > maxPlanar) {
+        x *= maxPlanar / planar;
+        z *= maxPlanar / planar;
       }
-    }
 
-    // 连续 3D 球面相位（禁止用 JS % 1 处理负数，须用 v - Math.floor(v) 防止负索引生成非法 CSS 类名）
-    const azim = Math.atan2(nx, nz) / (2 * Math.PI) + 0.5;
-    const elev = ny * 0.5 + 0.5;
-    const swirl = organicSphereNoise(nx, ny, nz) * 0.14;
-    const raw1 = azim * 1.45 + elev * 0.65 + swirl;
-    const raw2 = -azim * 0.85 + elev * 1.35 - swirl;
-    const p1 = Math.min(phaseSteps - 1, Math.floor((raw1 - Math.floor(raw1)) * phaseSteps));
-    const p2 = Math.min(phaseSteps - 1, Math.floor((raw2 - Math.floor(raw2)) * phaseSteps));
-
-    let baseRadius;
-    let baseOpacity;
-    let animA;
-    let animB;
-    let targetBucket;
-
-    if (isRim) {
-      // 菲涅尔边缘高光环：受侧上方光向调制形成半弧星冠，沿切线长程流转、径向微呼吸
-      const rimBand = Math.min(rimBands - 1, Math.floor(rand() * rimBands));
-      animA = `ra${rimBand}`;
-      animB = `rb${rimBand}`;
-      baseRadius = r2(clamp((narrow ? 0.72 : 0.88) + ndotl * 0.55 + rand() * 0.28, 0.65, 1.72));
-      baseOpacity = r2(clamp(0.46 + ndotl * 0.48 + rand() * 0.12, 0.38, 1));
-      targetBucket = ndotl > 0.22 ? colorLayers.rimBright : colorLayers.shellMain;
-    } else if (layer === 'core') {
-      // 内部纵深核心粒子：较柔较暗、慢幅漫游，塑造半透明深空体积感
-      const band = Math.min(depthBands - 1, Math.floor((0.15 + frontFactor * 0.35) * depthBands));
-      animA = `a${band}`;
-      animB = `b${band}`;
-      baseRadius = r2(clamp((narrow ? 0.56 : 0.68) + frontFactor * 0.42 + rand() * 0.2, 0.52, 1.3));
-      baseOpacity = r2(clamp(0.24 + frontFactor * 0.36, 0.2, 0.68));
-      targetBucket = colorLayers.coreDust;
-    } else {
-      // 密集外球壳主体：前景切向振幅大、背面柔和慢移，明暗主要由动态呼吸主导，静态基础不透明度只反映前后纵深与微弱光照梯度
-      const depthNorm = clamp(0.18 + frontFactor * 0.82, 0, 1);
-      const band = Math.min(depthBands - 1, Math.floor(depthNorm * depthBands));
-      animA = `a${band}`;
-      animB = `b${band}`;
-      baseRadius = r2(
-        clamp((narrow ? 0.62 : 0.76) + frontFactor * (narrow ? 0.48 : 0.66) + fresnel * 0.28, 0.58, 1.75)
-      );
-      baseOpacity = r2(clamp(0.22 + frontFactor * 0.48 + ndotl * 0.22 + fresnel * 0.16, 0.2, 1));
-      if (nz < -0.18) {
-        targetBucket = colorLayers.backDust;
-      } else if (ndotl > 0.66 || fresnel > 0.62) {
-        targetBucket = colorLayers.rimBright;
-      } else {
-        targetBucket = colorLayers.shellMain;
+      let ring = rings.get(ringIdx);
+      if (!ring) {
+        ring = { dim: [], bright: [] };
+        rings.set(ringIdx, ring);
       }
+      (rand() < shell.bright * (0.45 + n * 0.9) ? ring.bright : ring.dim).push([x, z]);
+      sampled++;
     }
 
-    // 球体左移防御兜底：当前 cx=648 时粒子最左投影约 465px 已自然错开左下格言，保留此软衰减供未来左移或放大球体时与 textShield 构成双重护底
-    if (!narrow && sx < 445 && sy > 240) {
-      const dx = clamp((445 - sx) / 140, 0, 1);
-      const dy = clamp((sy - 240) / 160, 0, 1);
-      baseOpacity = r2(baseOpacity * (1 - 0.68 * dx * dy));
-      if (baseOpacity < 0.12) return;
-    }
+    speedCss.push(`.${shell.key}{animation:sn ${shell.period}s linear infinite}`);
 
-    const opAttr = baseOpacity >= 0.96 ? '' : ` opacity="${baseOpacity}"`;
-    const rotAttr = angleDeg === 0 ? '' : ` rotate(${angleDeg})`;
-    targetBucket.push(
-      `<g transform="translate(${r1(sx)},${r1(sy)})${rotAttr}"${opAttr}><g class="${animA} p${p1}"><circle class="${animB} q${p2}" r="${baseRadius}"/></g></g>`
+    const ringMarkup = [...rings.keys()]
+      .sort((p, q) => p - q)
+      .map((ringIdx) => {
+        const ring = rings.get(ringIdx);
+        const ringY = ringIdx * ringStep;
+        // 外层平移处于 scale(DOT_UNIT, DOT_UNIT * tiltK) 坐标系内：屏幕垂直偏移 = ty * DOT_UNIT * tiltK = -ringY * cos(仰角)
+        const ty = r1((-ringY * tiltC) / (DOT_UNIT * tiltK));
+        const parts = [];
+        if (ring.dim.length) {
+          const packed = packDots(ring.dim);
+          if (packed.count > 0) {
+            totalDots += packed.count;
+            parts.push(`<path class="d" d="${packed.d}"/>`);
+          }
+        }
+        if (ring.bright.length) {
+          const packed = packDots(ring.bright);
+          if (packed.count > 0) {
+            totalDots += packed.count;
+            parts.push(`<path class="b" d="${packed.d}"/>`);
+          }
+        }
+        return parts.length ? `<g transform="translate(0 ${ty})"><g class="${shell.key}">${parts.join('')}</g></g>` : '';
+      })
+      .filter(Boolean);
+
+    shellMarkup.push(
+      `<g transform="translate(${cx} ${cy}) rotate(${shell.axisDeg}) scale(${DOT_UNIT} ${r4(DOT_UNIT * tiltK)})">\n${ringMarkup.join('\n')}\n</g>`
     );
   }
 
-  // 第 1 层：外球壳点阵（黄金螺旋基准 + 有机三维噪声丝缕扰动，半径 0.955 ~ 1.002 * R）
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  let shellEmitted = 0;
-  let guard = 0;
-  while (shellEmitted < shellCount && guard < shellCount * 4) {
-    guard++;
-    // 结合黄金螺旋均匀性与轻微丝缕密度调制，消除僵硬机械网格感
-    const idx = (shellEmitted + rand() * 0.85) / shellCount;
-    const nyBase = 1 - 2 * clamp(idx, 0.002, 0.998);
-    const ringR = Math.sqrt(Math.max(0, 1 - nyBase * nyBase));
-    const theta = guard * goldenAngle + (rand() - 0.5) * 0.26;
-    const nx = Math.cos(theta) * ringR;
-    const nz = Math.sin(theta) * ringR;
-    const ny = nyBase;
-
-    const nVal = organicSphereNoise(nx, ny, nz);
-    // 轻微拒绝采样形成星云稀疏/聚拢丝缕，但不留大片空洞
-    if (rand() > 0.72 + nVal * 0.28) continue;
-
-    const shellR = radius * (0.955 + (nVal * 0.5 + 0.5) * 0.047);
-    pushParticle({ x: nx * shellR, y: ny * shellR, z: nz * shellR, layer: 'shell', isRim: false });
-    shellEmitted++;
-  }
-
-  // 第 2 层：内部纵深核心粒子（半径 0.44 ~ 0.90 * R，按立方根分布避免全挤在球心）
-  for (let i = 0; i < coreCount; i++) {
-    const u = rand() * 2 - 1;
-    const phi = rand() * Math.PI * 2;
-    const s = Math.sqrt(Math.max(0, 1 - u * u));
-    const radial = radius * (0.44 + Math.cbrt(rand()) * 0.46);
-    pushParticle({
-      x: s * Math.cos(phi) * radial,
-      y: u * radial,
-      z: s * Math.sin(phi) * radial,
-      layer: 'core',
-      isRim: false,
-    });
-  }
-
-  // 第 3 层：密集菲涅尔边缘高光轮廓环（沿球体视平线 |nz| <= 0.28 分布，半径 0.992 ~ 1.018 * R）
+  // 菲涅尔边缘微粒环：以幂次分布贴合 0.974~0.997R 向内自然羽化，衔接外壳阿基米德临边加密区；
+  // 两半反向慢速旋转，纯粹靠密集微粒勾勒出锐利圆廓，彻底取代旧版生硬的灰色实线圆描边
+  const rimHalves = [[], []];
+  const rimOuter = radius - 0.5;
   for (let i = 0; i < rimCount; i++) {
-    const angle = (i / rimCount) * Math.PI * 2 + (rand() - 0.5) * 0.06;
-    const nz = (rand() - 0.5) * 0.46;
-    const xyScale = Math.sqrt(Math.max(0.01, 1 - nz * nz));
-    const rimR = radius * (0.992 + rand() * 0.026);
-    pushParticle({
-      x: Math.cos(angle) * xyScale * rimR,
-      y: Math.sin(angle) * xyScale * rimR,
-      z: nz * rimR,
-      layer: 'rim',
-      isRim: true,
-    });
+    const a = rand() * Math.PI * 2;
+    const rr = rimOuter * (1 - 0.028 * Math.pow(rand(), 1.8));
+    rimHalves[i % 2].push([Math.cos(a) * rr, Math.sin(a) * rr]);
   }
+  const rim0 = packDots(rimHalves[0]);
+  const rim1 = packDots(rimHalves[1]);
+  totalDots += rim0.count + rim1.count;
+  const rimMarkup = `<g transform="translate(${cx} ${cy}) scale(${DOT_UNIT})"><g class="r0"><path class="e" d="${rim0.d}"/></g><g class="r1"><path class="e" d="${rim1.d}"/></g></g>`;
 
-  // 非公度双周期（11.4s 与 7.9s）+ 平滑正弦缓动 cubic-bezier(0.37, 0, 0.63, 1)：
-  // 杜绝 4 帧 linear 菱形折角，并保证动态明暗呼吸在球面持续流转而无死板周期重合
-  const period1 = 11.4;
-  const period2 = 7.9;
-  const ampScale = narrow ? 0.64 : 1.0;
-
-  const depthKeyframes = Array.from({ length: depthBands }, (_, d) => {
-    const t = (d + 0.5) / depthBands;
-    const ax1 = r1((3.2 + t * 9.8) * ampScale);
-    const ay2 = r1((2.0 + t * 5.6) * ampScale);
-    return `
-    @keyframes sa${d}{0%,100%{transform:translateX(${-ax1}px) scale(.76);opacity:.44}50%{transform:translateX(${ax1}px) scale(1.22);opacity:1}}
-    @keyframes sb${d}{0%,100%{transform:translateY(${-ay2}px) scale(.84);opacity:.58}50%{transform:translateY(${ay2}px) scale(1.16);opacity:1}}
-    .a${d}{animation:sa${d} ${period1}s cubic-bezier(.37,0,.63,1) infinite}
-    .b${d}{animation:sb${d} ${period2}s cubic-bezier(.37,0,.63,1) infinite}`;
-  }).join('');
-
-  // 边缘高光环专用轨道：切向滑动幅度更大、径向呼吸极克制（<= 1.8px），保持锐利发光球廓
-  const rimKeyframes = Array.from({ length: rimBands }, (_, d) => {
-    const rx1 = r1((6.2 + d * 2.4) * ampScale);
-    const ry2 = r1((0.9 + d * 0.45) * ampScale);
-    return `
-    @keyframes rka${d}{0%,100%{transform:translateX(${-rx1}px) scale(.8);opacity:.5}50%{transform:translateX(${rx1}px) scale(1.24);opacity:1}}
-    @keyframes rkb${d}{0%,100%{transform:translateY(${-ry2}px) scale(.88);opacity:.64}50%{transform:translateY(${ry2}px) scale(1.14);opacity:1}}
-    .ra${d}{animation:rka${d} ${period1}s cubic-bezier(.37,0,.63,1) infinite}
-    .rb${d}{animation:rkb${d} ${period2}s cubic-bezier(.37,0,.63,1) infinite}`;
-  }).join('');
-
-  // 必须使用非正数（<= 0）延迟：确保首帧（以及 prefers-reduced-motion 暂停态）直接呈现错落有致的立体星体
-  const phase1Css = Array.from({ length: phaseSteps }, (_, i) => {
-    const wrapped = (phaseSteps - i) % phaseSteps;
-    return `.p${i}{animation-delay:${r2((-wrapped * period1) / phaseSteps)}s}`;
-  }).join('');
-
-  const phase2Css = Array.from({ length: phaseSteps }, (_, i) => {
-    const wrapped = (phaseSteps - i) % phaseSteps;
-    return `.q${i}{animation-delay:${r2((-wrapped * period2) / phaseSteps)}s}`;
-  }).join('');
-
-  const allAnimSelectors = [
-    ...Array.from({ length: depthBands }, (_, d) => `.a${d}`),
-    ...Array.from({ length: depthBands }, (_, d) => `.b${d}`),
-    ...Array.from({ length: rimBands }, (_, d) => `.ra${d}`),
-    ...Array.from({ length: rimBands }, (_, d) => `.rb${d}`),
-  ].join(',');
-
+  const animSelectors = [...SPHERE_SHELLS.map((sh) => `.${sh.key}`), '.r0', '.r1'].join(',');
+  const dotSize = narrow ? { d: 0.78, b: 1.02, e: 0.82 } : { d: 0.85, b: 1.12, e: 0.88 };
   const css = `
-    ${allAnimSelectors}{transform-origin:0 0}
-    ${depthKeyframes}
-    ${rimKeyframes}
-    ${phase1Css}
-    ${phase2Css}
+    #sphere-particles path{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
+    #sphere-particles .d{stroke:#dce7fa;stroke-width:${dotSize.d}px;stroke-opacity:.48}
+    #sphere-particles .b{stroke:#fff;stroke-width:${dotSize.b}px;stroke-opacity:.90}
+    #sphere-particles .e{stroke:#edf3ff;stroke-width:${dotSize.e}px;stroke-opacity:.88}
+    ${animSelectors}{transform-origin:0 0}
+    @keyframes sp{to{transform:rotate(360deg)}}
+    @keyframes sn{to{transform:rotate(-360deg)}}
+    ${speedCss.join('')}
+    .r0{animation:sp 220s linear infinite}.r1{animation:sn 175s linear infinite}
     @media (prefers-reduced-motion: reduce){
-      ${allAnimSelectors}{animation-play-state:paused !important}
+      ${animSelectors}{animation-play-state:paused !important}
     }
   `;
 
-  // 柔和氛围晕影与极薄菲涅尔星冠边（置入粒子层下方），强化球体深空体积感且不画成僵硬实心圆环
+  // 底层仅保留极克制的深空微光（彻底去掉旧版 rimCorona 灰色描边与浓重蓝雾，保持颗粒间纯黑高对比度）
   const atmosphereMarkup = `
-    <circle cx="${r1(cx - radius * 0.06)}" cy="${r1(cy - radius * 0.06)}" r="${r1(radius * 1.48)}" fill="url(#nebulaGlow)"/>
-    <circle cx="${cx}" cy="${cy}" r="${r1(radius * 1.015)}" fill="url(#sphereBody)" stroke="url(#rimCorona)" stroke-width="${narrow ? 1.1 : 1.4}" opacity="0.72"/>
+    <circle cx="${r1(cx - radius * 0.08)}" cy="${r1(cy - radius * 0.08)}" r="${r1(radius * 1.32)}" fill="url(#nebulaGlow)"/>
+    <circle cx="${cx}" cy="${cy}" r="${radius}" fill="url(#sphereBody)"/>
   `;
 
-  // 显式以 id="sphere-particles" 包裹全部球体点元素，便于 verify.mjs 精准核验宽/窄版节点预算区间；
-  // 粒子列表采用紧凑换行而非多层缩进，可节省约 10 KB 纯空格体积
+  // 用亮度遮罩 #sphereShadeMask 仅作用于粒子层本身：保持粒子间纯黑高对比度及底层星云辉光零阶跃，仅在背光侧自然压暗微粒
   const particleMarkup = `
-    <g id="sphere-particles">
-      <g fill="#6d8ab8">
-${colorLayers.backDust.join('\n')}
-      </g>
-      <g fill="#9cb9e8">
-${colorLayers.coreDust.join('\n')}
-      </g>
-      <g fill="#d6e5ff">
-${colorLayers.shellMain.join('\n')}
-      </g>
-      <g fill="#ffffff">
-${colorLayers.rimBright.join('\n')}
-      </g>
+    <g id="sphere-particles" mask="url(#sphereShadeMask)">
+${shellMarkup.join('\n')}
+${rimMarkup}
     </g>
   `;
 
-  return { css, atmosphereMarkup, particleMarkup, cx, cy, radius };
+  return { css, atmosphereMarkup, particleMarkup, totalDots, cx, cy, radius };
 }
 
 /**
@@ -556,7 +483,7 @@ export function renderHeroSvg(cfg, fonts, mode) {
   const slogan = cfg.hero.slogan;
   const ctaLabel = cfg.hero.ctaLabel;
   const atlas = createGlyphAtlas(fonts);
-  const sphere = buildParticleSphere(W, H, narrow);
+  const sphere = buildParticleSphere(narrow);
 
   const fullSlogan = `${slogan.line1} ${slogan.line2Prefix}${slogan.line2Accent}`;
   const ariaText = `${cfg.username} — ${fullSlogan} (${ctaLabel})`;
@@ -645,24 +572,29 @@ export function renderHeroSvg(cfg, fonts, mode) {
       <stop offset="0%" stop-color="${p.bgDeep}"/>
       <stop offset="100%" stop-color="${p.bgPure}"/>
     </radialGradient>
-    <radialGradient id="nebulaGlow" cx="46%" cy="44%" r="54%">
-      <stop offset="0%" stop-color="${p.accentGlow}" stop-opacity="0.34"/>
-      <stop offset="48%" stop-color="#111d30" stop-opacity="0.16"/>
+    <radialGradient id="nebulaGlow" cx="44%" cy="42%" r="54%">
+      <stop offset="0%" stop-color="${p.accentGlow}" stop-opacity="0.14"/>
+      <stop offset="52%" stop-color="#0d1726" stop-opacity="0.06"/>
       <stop offset="100%" stop-color="${p.bgPure}" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="sphereBody" cx="34%" cy="32%" r="68%">
-      <stop offset="0%" stop-color="#17253c" stop-opacity="0.22"/>
-      <stop offset="72%" stop-color="#05080f" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="${p.accent}" stop-opacity="0.14"/>
+    <radialGradient id="sphereBody" cx="30%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#162238" stop-opacity="0.1"/>
+      <stop offset="70%" stop-color="#04070d" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="${p.bgPure}" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="rimCorona" x1="12%" y1="10%" x2="88%" y2="90%">
-      <stop offset="0%" stop-color="#d8e9ff" stop-opacity="0.52"/>
-      <stop offset="45%" stop-color="#7fa6db" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#3a5278" stop-opacity="0.06"/>
-    </linearGradient>
-    <radialGradient id="textShield" cx="${narrow ? '35%' : '20%'}" cy="${narrow ? '86%' : '76%'}" r="${narrow ? '62%' : '48%'}">
-      <stop offset="0%" stop-color="${p.bgPure}" stop-opacity="0.88"/>
-      <stop offset="70%" stop-color="${p.bgPure}" stop-opacity="0.46"/>
+    <radialGradient id="sphereShade" cx="30%" cy="28%" fx="20%" fy="20%" r="80%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="34%" stop-color="#ffffff" stop-opacity="0.97"/>
+      <stop offset="58%" stop-color="#ffffff" stop-opacity="0.82"/>
+      <stop offset="82%" stop-color="#ffffff" stop-opacity="0.54"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.36"/>
+    </radialGradient>
+    <mask id="sphereShadeMask" maskUnits="userSpaceOnUse" x="${sphere.cx - sphere.radius - 2}" y="${sphere.cy - sphere.radius - 2}" width="${(sphere.radius + 2) * 2}" height="${(sphere.radius + 2) * 2}">
+      <rect x="${sphere.cx - sphere.radius - 2}" y="${sphere.cy - sphere.radius - 2}" width="${(sphere.radius + 2) * 2}" height="${(sphere.radius + 2) * 2}" fill="url(#sphereShade)"/>
+    </mask>
+    <radialGradient id="textShield" cx="${narrow ? '35%' : '20%'}" cy="${narrow ? '90%' : '76%'}" r="${narrow ? '34%' : '32%'}">
+      <stop offset="0%" stop-color="${p.bgPure}" stop-opacity="0.82"/>
+      <stop offset="70%" stop-color="${p.bgPure}" stop-opacity="0.36"/>
       <stop offset="100%" stop-color="${p.bgPure}" stop-opacity="0"/>
     </radialGradient>
     ${atlas.renderDefs()}

@@ -1,6 +1,7 @@
-// 自动化校验脚本：拦截会被 GitHub 沙箱剥离的脚本、外链（含 <style> 内联外链）、超限大文件、粒子越界及 README 断链
+// 自动化校验脚本：拦截会被 GitHub 沙箱剥离的脚本、外链（含 <style> 内联外链）、超限大文件、粒子越界、README 断链及 site/ 交互页违规项
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import vm from 'node:vm';
 import { normalizeLabItems } from './render.mjs';
 
 // 基于脚本自身 URL 逆推仓库根目录（前提：位于 scripts/ 下），避免从非根目录执行时定位偏差
@@ -8,12 +9,17 @@ const ROOT = new URL('..', import.meta.url);
 const CONFIG_PATH = new URL('data/config.json', ROOT);
 const ASSETS_DIR = new URL('assets/', ROOT);
 const README_PATH = new URL('README.md', ROOT);
+const SITE_DIR = new URL('site/', ROOT);
+const PREVIEW_PATH = new URL('preview/index.html', ROOT);
+const BUILD_PS1_PATH = new URL('scripts/build.ps1', ROOT);
 
-// v2 硬性阈值（见 docs/requirements.md 第 3 节）：单文件 <= 200 KB（204,800 字节），作品舱 <= 6 项；
-// Hero 粒子球采用 <path> 零长度圆头线段打包，同时校验微粒总数区间与 <path> 节点上限以兼顾视觉密度与渲染流畅度
+// v2 硬性阈值（见 docs/requirements.md 第 3 节与 docs/decisions.md D3）：
+// 单张 SVG <= 200 KB（204,800 字节），作品舱 <= 6 项，site/ 零打包纯原生未压缩源码 <= 56 KB
 const MAX_SVG_BYTES = 200 * 1024;
+const MAX_SITE_TOTAL_BYTES = 56 * 1024;
 const MAX_LAB_ITEMS = 6;
 const REQUIRED_SVGS = ['hero-wide.svg', 'hero-narrow.svg', 'bento-wide.svg', 'bento-narrow.svg'];
+const REQUIRED_SITE_FILES = ['index.html', 'style.css', 'sphere.js'];
 const PARTICLE_BUDGET = {
   'hero-wide.svg': { min: 10000, max: 20000, maxPaths: 450, cx: 648, cy: 248, radius: 176 },
   'hero-narrow.svg': { min: 4500, max: 10000, maxPaths: 400, cx: 210, cy: 166, radius: 102 },
@@ -308,6 +314,250 @@ async function verifySvgFile(filePath, fileName, cfg) {
   return errors;
 }
 
+// 剥离纯注释文本以便对真实执行代码做关键字扫描（仅剥离整行 // 注释，保留字符串内的 https:// 协议头供外链拦截）
+function stripCodeComments(jsText) {
+  return jsText.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+}
+
+async function verifySiteAndPreview(cfg, errors) {
+  if (!existsSync(SITE_DIR)) {
+    errors.push('site/ 全屏交互门户目录不存在');
+    return 'site/ 缺失';
+  }
+
+  const entries = await readdir(SITE_DIR, { withFileTypes: true });
+  const fileNames = entries.filter((e) => e.isFile()).map((e) => e.name);
+  const subDirs = entries.filter((e) => e.isDirectory()).map((e) => e.name);
+
+  if (subDirs.length > 0) {
+    errors.push(`site/ 包含未预期的子目录: ${subDirs.join(', ')}`);
+  }
+  for (const req of REQUIRED_SITE_FILES) {
+    if (!fileNames.includes(req)) {
+      errors.push(`site/ 缺少必需文件: site/${req}`);
+    }
+  }
+  for (const name of fileNames) {
+    if (!REQUIRED_SITE_FILES.includes(name)) {
+      errors.push(`site/ 检测到多余文件: site/${name}（按 D3 约定仅保留 index.html + style.css + sphere.js）`);
+    }
+  }
+
+  let totalBytes = 0;
+  for (const req of REQUIRED_SITE_FILES) {
+    if (!fileNames.includes(req)) continue;
+    const info = await stat(new URL(req, SITE_DIR));
+    if (info.size === 0) {
+      errors.push(`site/${req}: 文件为空`);
+    }
+    totalBytes += info.size;
+  }
+  if (totalBytes > MAX_SITE_TOTAL_BYTES) {
+    errors.push(
+      `site/: 整站源码总体积 ${(totalBytes / 1024).toFixed(1)} KB 超过原生零打包预算 ${MAX_SITE_TOTAL_BYTES / 1024} KB`
+    );
+  }
+
+  if (!REQUIRED_SITE_FILES.every((f) => fileNames.includes(f))) {
+    return 'site/ 文件不完整';
+  }
+
+  const rawHtml = await readFile(new URL('index.html', SITE_DIR), 'utf8');
+  const rawCss = await readFile(new URL('style.css', SITE_DIR), 'utf8');
+  const rawJs = await readFile(new URL('sphere.js', SITE_DIR), 'utf8');
+
+  const cleanHtml = rawHtml.replace(/<!--[\s\S]*?-->/g, '');
+  const cleanCss = rawCss.replace(/\/\*[\s\S]*?\*\//g, '');
+  const cleanJs = stripCodeComments(rawJs);
+
+  // 语法编译级自检：防止手写原生脚本混入拼写或括号闭合错误
+  try {
+    new vm.Script(rawJs, { filename: 'site/sphere.js' });
+  } catch (err) {
+    errors.push(`site/sphere.js 存在 JavaScript 语法错误: ${err.message}`);
+  }
+
+  // 外链与红线禁区检查：除底部返回 GitHub 主页的唯一 profileUrl 超链接外，整站严禁出现任何 http(s):// 或远程 CDN/字体/追踪代码
+  const expectedBackHref = `href="${escapeXmlAttr(cfg.profileUrl)}"`;
+  if (!cleanHtml.includes(expectedBackHref)) {
+    errors.push(`site/index.html: 缺少指向 profileUrl (${cfg.profileUrl}) 的底部返回超链接`);
+  }
+  const htmlWithoutBackHref = cleanHtml.replace(expectedBackHref, 'href="#verified-profile"');
+
+  const siteScanTargets = [
+    { label: 'site/index.html', text: htmlWithoutBackHref },
+    { label: 'site/style.css', text: cleanCss },
+    { label: 'site/sphere.js', text: cleanJs },
+  ];
+  for (const target of siteScanTargets) {
+    if (/https?:\/\//i.test(target.text) || /(?:href|src)\s*=\s*["']\s*\/\//i.test(target.text)) {
+      errors.push(`${target.label}: 检测到禁止的外部 http(s):// 或远程 CDN 资源引用`);
+    }
+    if (/url\(\s*["']?\s*(?:https?:|\/\/)/i.test(target.text) || /@import\b/i.test(target.text)) {
+      errors.push(`${target.label}: 检测到禁止的 CSS 外部 url() 或 @import 引入`);
+    }
+  }
+
+  if (/<script\b[^>]*\btype\s*=\s*(?:["']module["']|module(?:\s|>|\/))/i.test(cleanHtml)) {
+    errors.push('site/index.html: 禁止使用 <script type="module">，以免本地 file:// 双击打开触发跨域拦截');
+  }
+  if (!/<link\b[^>]*href=["']\.\/style\.css["']/i.test(cleanHtml)) {
+    errors.push('site/index.html: 缺少 ./style.css 本地样式引用');
+  }
+  if (!/<script\b[^>]*\bdefer\b[^>]*src=["']\.\/sphere\.js["']/i.test(cleanHtml)) {
+    errors.push('site/index.html: 缺少 <script defer src="./sphere.js"> 脚本引用');
+  }
+
+  for (const target of [
+    { label: 'site/index.html', text: cleanHtml },
+    { label: 'site/sphere.js', text: cleanJs },
+  ]) {
+    if (/\bfetch\s*\(|\bXMLHttpRequest\b|\bimport\s*\(/i.test(target.text)) {
+      errors.push(`${target.label}: 禁止使用 fetch()/XMLHttpRequest/动态 import()，确保 file:// 本地双击零跨域运行`);
+    }
+    if (/\b(?:localStorage|sessionStorage)\b|document\.cookie\b/i.test(target.text)) {
+      errors.push(`${target.label}: 检测到 localStorage/sessionStorage/Cookie 调用，违反不存储访客状态约定`);
+    }
+    if (/\b(?:gtag|fbq|_hmt|umami|plausible)\s*\(|navigator\.sendBeacon\b|google-analytics/i.test(target.text)) {
+      errors.push(`${target.label}: 检测到第三方统计或追踪代码`);
+    }
+  }
+
+  // 核验 site/ 与 data/config.json 的文案及配色同步一致性
+  const unescapedHtml = unescapeXml(cleanHtml);
+  const expectedSiteTexts = [
+    cfg.username,
+    cfg.hero.slogan.line1,
+    cfg.hero.slogan.line2Prefix,
+    cfg.hero.slogan.line2Accent,
+    'GitHub Profile ↗',
+  ];
+  for (const token of expectedSiteTexts) {
+    if (!unescapedHtml.includes(token)) {
+      errors.push(`site/index.html: 缺少与 data/config.json 对齐的文案「${token}」（请运行 scripts/build.ps1 同步）`);
+    }
+  }
+  for (const attr of [
+    `data-col-glow="${cfg.palette.accentGlow}"`,
+    `data-col-accent="${cfg.palette.accent}"`,
+    `data-col-bright="${cfg.palette.accentBright}"`,
+  ]) {
+    if (!cleanHtml.includes(attr)) {
+      errors.push(`site/index.html: <canvas> 缺少同步色板属性 ${attr}`);
+    }
+  }
+  for (const cssToken of [cfg.palette.bgPure, cfg.palette.bgDeep, cfg.palette.accent, 'pointer-events: none']) {
+    if (!cleanCss.toLowerCase().includes(cssToken.toLowerCase())) {
+      errors.push(`site/style.css: 缺少关键色板或悬浮层穿透规则「${cssToken}」`);
+    }
+  }
+
+  // 核验 WebGL2 双档粒子预算、指针事件、减少动画/后台休眠与 2D Canvas 自动回退契约
+  const requiredJsContracts = [
+    { token: '760', desc: '760px 粒子切档断点' },
+    { token: '(pointer: coarse)', desc: '粗指针触屏轻载档判据' },
+    { token: '448', desc: '桌面端 448×448 纹理尺寸' },
+    { token: '200704', desc: '桌面端 200,704 粒子总数' },
+    { token: '6144', desc: '桌面端 6,144 轮廓粒子数' },
+    { token: '256', desc: '移动端 256×256 纹理尺寸' },
+    { token: '65536', desc: '移动端 65,536 粒子总数' },
+    { token: '2048', desc: '移动端 2,048 轮廓粒子数' },
+    { token: 'webgl2', desc: '原生 WebGL2 上下文' },
+    { token: 'EXT_color_buffer_float', desc: '浮点颜色缓冲扩展检测' },
+    { token: 'FRAMEBUFFER_COMPLETE', desc: '浮点帧缓冲完整性校验' },
+    { token: '#version 300 es', desc: 'GLSL ES 3.00 着色器' },
+    { token: 'gl_VertexID', desc: 'gl_VertexID 零缓冲顶点生成' },
+    { token: 'texelFetch', desc: 'texelFetch 精确纹素采样' },
+    { token: 'pointerdown', desc: 'Pointer Events 按压监听' },
+    { token: 'pointermove', desc: 'Pointer Events 移动监听' },
+    { token: 'prefers-reduced-motion: reduce', desc: '减少动画单帧静态保护' },
+    { token: 'document.hidden', desc: '标签页后台休眠保护' },
+    { token: 'visibilitychange', desc: '标签页可见性切换监听' },
+    { token: 'fallback', desc: '?fallback=canvas 参数解析' },
+    { token: '2500', desc: '2D Canvas 2,500 颗粒子预算' },
+    { token: "getContext('2d')", desc: '2D Canvas 自动回退渲染器' },
+  ];
+  for (const item of requiredJsContracts) {
+    if (!cleanJs.includes(item.token)) {
+      errors.push(`site/sphere.js: 缺少关键机制实现「${item.desc} (${item.token})」`);
+    }
+  }
+
+  // 核验 preview/index.html 双模实景工作台完整性与免服务器双击兼容性
+  if (!existsSync(PREVIEW_PATH)) {
+    errors.push('preview/index.html 双模预览工作台不存在');
+  } else {
+    const rawPreview = await readFile(PREVIEW_PATH, 'utf8');
+    const cleanPreview = rawPreview.replace(/<!--[\s\S]*?-->/g, '');
+
+    for (const svg of REQUIRED_SVGS) {
+      if (!cleanPreview.includes(`../assets/${svg}`)) {
+        errors.push(`preview/index.html: 未完整关联正式产物 ../assets/${svg}`);
+      }
+    }
+    if (!cleanPreview.includes('../site/index.html')) {
+      errors.push('preview/index.html: 未关联本地交互门户 ../site/index.html');
+    }
+    for (const label of ['GitHub 主页实景模拟', '全屏交互门户']) {
+      if (!cleanPreview.includes(label)) {
+        errors.push(`preview/index.html: 缺少双模工作台必需标签「${label}」`);
+      }
+    }
+    if (/<script\b[^>]*\btype\s*=\s*(?:["']module["']|module(?:\s|>|\/))/i.test(cleanPreview)) {
+      errors.push('preview/index.html: 禁止使用 <script type="module">');
+    }
+    if (
+      /(?:href|src)\s*=\s*["']\s*(?:https?:|\/\/)/i.test(cleanPreview) ||
+      /url\(\s*["']?\s*(?:https?:|\/\/)/i.test(cleanPreview) ||
+      /@import\b/i.test(cleanPreview)
+    ) {
+      errors.push('preview/index.html: 检测到外部网络资源链接（本地预览工作台须保持 100% 离线自包含）');
+    }
+    if (/\b(?:localStorage|sessionStorage)\b|document\.cookie\b/i.test(cleanPreview)) {
+      errors.push('preview/index.html: 禁止使用 localStorage/sessionStorage/Cookie');
+    }
+    if (/\b(?:gtag|fbq|_hmt|umami|plausible)\s*\(|navigator\.sendBeacon\b|google-analytics/i.test(cleanPreview)) {
+      errors.push('preview/index.html: 检测到第三方统计或追踪代码');
+    }
+
+    const inlineEvents = [...cleanPreview.matchAll(/\bon[a-z]+\s*=\s*["']([^"']*)["']/gi)].map((m) => m[1]).join('\n');
+    if (/https?:\/\//i.test(inlineEvents)) {
+      errors.push('preview/index.html: 内联事件属性中禁止硬编码外部 http(s):// 跳转');
+    }
+
+    const inlineScripts = [...cleanPreview.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+    for (const block of inlineScripts) {
+      try {
+        new vm.Script(block, { filename: 'preview/index.html' });
+      } catch (err) {
+        errors.push(`preview/index.html 内联脚本存在语法错误: ${err.message}`);
+      }
+      const stripped = stripCodeComments(block);
+      if (/\bfetch\s*\(|\bXMLHttpRequest\b|\bimport\s*\(/i.test(stripped)) {
+        errors.push('preview/index.html: 禁止调用 fetch()/XMLHttpRequest/动态 import()');
+      }
+      if (/https?:\/\//i.test(stripped)) {
+        errors.push('preview/index.html: 内联脚本中禁止硬编码外部 http(s):// 网络请求或外链');
+      }
+    }
+  }
+
+  // 核验 scripts/build.ps1 严格保持 UTF-8 with BOM (EF BB BF)、纯 CRLF 换行与末尾 BUILD_EXIT_CODE= 输出契约
+  const ps1Buf = await readFile(BUILD_PS1_PATH);
+  if (ps1Buf.length < 3 || ps1Buf[0] !== 0xef || ps1Buf[1] !== 0xbb || ps1Buf[2] !== 0xbf) {
+    errors.push('scripts/build.ps1: 丢失 UTF-8 BOM (EF BB BF) 文件头，违反 Windows PowerShell 编码防乱码限制');
+  }
+  const ps1Text = ps1Buf.subarray(3).toString('utf8');
+  if (!ps1Text.includes('\r\n') || /(?<!\r)\n/.test(ps1Text)) {
+    errors.push('scripts/build.ps1: 检测到非 CRLF 裸换行符，违反 Windows PowerShell CRLF 编码限制');
+  }
+  if (!/Write-Host\s+["']BUILD_EXIT_CODE=\$exitCode["']/.test(ps1Text)) {
+    errors.push('scripts/build.ps1: 缺少最后一行 BUILD_EXIT_CODE=$exitCode 输出契约');
+  }
+
+  return `site/ 3 个静态文件 (${(totalBytes / 1024).toFixed(2)} KB) 与 preview/ 双模工作台`;
+}
+
 async function main() {
   const errors = [];
 
@@ -385,13 +635,16 @@ async function main() {
     errors.push('README.md 违规将 Bento 画幅包裹在 <a> 超链接内（按 D5 约定仅 Hero 包裹门户链接）');
   }
 
+  // 校验 site/ 全屏交互门户与 preview/index.html 双模预览工作台
+  const siteSummary = await verifySiteAndPreview(cfg, errors);
+
   if (errors.length > 0) {
     console.error('校验失败：');
     for (const err of errors) console.error(`  - ${err}`);
     process.exit(1);
   }
 
-  // 打印 Hero 双端颗粒密度与路径层摘要，供构建验收直观核对
+  // 打印 Hero 双端颗粒密度与 site/ 体积摘要，供构建验收直观核对
   const heroSummaries = [];
   for (const heroName of ['hero-wide.svg', 'hero-narrow.svg']) {
     const heroContent = await readFile(new URL(heroName, ASSETS_DIR), 'utf8');
@@ -402,7 +655,7 @@ async function main() {
   }
 
   console.log(
-    `校验通过：共检查 ${files.length} 个 SVG 文件（${heroSummaries.join('；')}），安全/体积/粒子数/转曲与 README 链接全部合规。`
+    `校验通过：共检查 ${files.length} 个 SVG 文件（${heroSummaries.join('；')}）及 ${siteSummary}，安全/体积/转曲/双端配置全部合规。`
   );
 }
 

@@ -17,7 +17,7 @@
 
 ### D3 · 原生 WebGL2 单页零打包架构（不引入 `Three.js` / `React` / `Vite`）
 - **结论**：`site/` 交互页直接使用浏览器原生内置的 WebGL2 API（利用 `gl_VertexID` + `texelFetch` 与 `EXT_color_buffer_float` 浮点帧缓冲）编写纯静态 `index.html` + `style.css` + `sphere.js`，不安装前端框架与打包器；`site/index.html` 通过传统 `<script defer src="./sphere.js">` 引入脚本（不使用 `<script type="module">` 外链）。
-- **原因（Why）**：参考网站真正负责粒子运算与渲染的核心仅 4 段 GLSL 着色器与基础透视/射线球面求交公式；直接用原生 WebGL2 实现可将整站代码控制在约 `30 KB` 以内，省去上百兆前端依赖树。同时 Chromium/Edge 在 `file://` 本地协议下会按 CORS 规则拦截外链 `<script type="module">` 与 `fetch()`，采用传统 `<script defer>` 加内联着色器字符串可确保双击本地 HTML 直接秒开。对不支持浮点帧缓冲（或携带 `?fallback=canvas` 自测参数）的环境提供 2D Canvas 自动回退。
+- **原因（Why）**：参考网站真正负责粒子运算与渲染的核心仅 4 段 GLSL 着色器与基础透视/射线球面求交公式；直接用原生 WebGL2 实现可将整站未压缩源码控制在约 `50 KB` 量级以内（硬上限 `<= 56 KB`，省去上百兆前端依赖树）。同时 Chromium/Edge 在 `file://` 本地协议下会按 CORS 规则拦截外链 `<script type="module">` 与 `fetch()`，采用传统 `<script defer>` 加内联着色器字符串可确保双击本地 HTML 直接秒开。对不支持浮点帧缓冲（或携带 `?fallback=canvas` 自测参数）的环境提供 2D Canvas 自动回退。
 
 ### D4 · 构建期使用 `opentype.js` 离线将文字转为 `<path>` 矢量轮廓
 - **结论**：阶段 2 经确认后仅在本地 `devDependencies` 安装 `opentype.js` 与提供静态 `.ttf` / `.otf` / `.woff` 字体的开源几何无衬线字体包（注意 `opentype.js` 不支持直接解析 `.woff2` 压缩格式，读取时须指向包内静态 `.woff` 或 `.ttf` 文件），在 `scripts/render.mjs` 生成 SVG 时把标题、格言、模块编号和标签烘焙成 `<path>` 曲线，同时在各画幅根节点保留对应的 `aria-label` 与 `<title>` 供无障碍与 `verify.mjs` 分画幅语义核验。

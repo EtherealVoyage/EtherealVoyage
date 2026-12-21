@@ -3,163 +3,706 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EtherealVoyage · GitHub Profile v2 整版预览页</title>
+  <title>EtherealVoyage · GitHub Profile v2 双模实景工作台</title>
   <style>
-    /* 精确复刻 GitHub 官方深色 (#0d1117) 与浅色 (#ffffff) 主页页面底色，用于实测固定纯黑画幅在双背景下的边界表现 */
+    /* 精确复刻 GitHub 官方深色 (#0d1117) 与浅色 (#ffffff) 主页页面底色，用于实测固定纯黑画幅在真实双背景下的边界与体量占比 */
     :root {
       --page-bg: #0d1117;
       --panel-bg: #161b22;
+      --canvas-subtle: #0d1117;
       --border: #30363d;
+      --border-muted: #21262d;
       --text: #e6edf3;
       --muted: #8b949e;
+      --link: #58a6ff;
       --btn-bg: #21262d;
+      --btn-hover: #30363d;
       --btn-active: #e6edf3;
       --btn-active-text: #0d1117;
+      --accent-tab: #f78166;
     }
+
     body.light {
       --page-bg: #ffffff;
       --panel-bg: #f6f8fa;
+      --canvas-subtle: #ffffff;
       --border: #d0d7de;
+      --border-muted: #d8dee4;
       --text: #1f2328;
       --muted: #656d76;
+      --link: #0969da;
       --btn-bg: #eef1f4;
+      --btn-hover: #e1e6eb;
       --btn-active: #1f2328;
       --btn-active-text: #ffffff;
+      --accent-tab: #fd8c73;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      padding: 32px 24px 72px;
+      min-height: 100vh;
       background: var(--page-bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      transition: background 0.25s ease, color 0.25s ease;
+      transition: background 0.22s ease, color 0.22s ease;
     }
-    /* 与桌面宽版 SVG 原生 900px 宽度 1:1 对齐，避免浏览器拉伸失真影响字形锐度与粒子密度判断 */
-    .toolbar {
-      max-width: 900px;
-      margin: 0 auto 24px;
-      padding: 16px 20px;
+
+    body.portal-mode {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: #05070b;
+    }
+
+    /* 顶部双模工作台控制栏：左侧切换“主页模拟 / 全屏门户”，右侧展示当前模式专属开关 */
+    .workbench-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
       background: var(--panel-bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+    }
+
+    body.portal-mode .workbench-bar {
+      background: #0b0f17;
+      border-bottom-color: #1e2636;
+      color: #e6edf3;
+    }
+
+    .workbench-inner {
+      max-width: 1260px;
+      margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
-    .toolbar h1 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 600;
+
+    .mode-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 10px;
+      background: var(--page-bg);
+      border: 1px solid var(--border);
     }
-    .toolbar p {
-      margin: 4px 0 0;
-      font-size: 13px;
+
+    body.portal-mode .mode-tabs {
+      background: #05070b;
+      border-color: #222b3c;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
       color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
     }
+
+    body.portal-mode .tab-btn {
+      color: #8b96a8;
+    }
+
+    .tab-btn.active {
+      background: var(--btn-active);
+      color: var(--btn-active-text);
+    }
+
+    body.portal-mode .tab-btn.active {
+      background: #e4f0ff;
+      color: #05070b;
+    }
+
     .controls {
       display: flex;
+      align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
-    button {
+
+    .ctrl-group {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    button.ctrl-btn,
+    a.ctrl-link {
       border: 1px solid var(--border);
       background: var(--btn-bg);
       color: var(--text);
-      padding: 7px 14px;
+      padding: 6px 12px;
       border-radius: 8px;
-      font-size: 13px;
+      font-size: 12.5px;
+      text-decoration: none;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
-    button.active {
+
+    button.ctrl-btn:hover,
+    a.ctrl-link:hover {
+      background: var(--btn-hover);
+    }
+
+    button.ctrl-btn.active {
       background: var(--btn-active);
       color: var(--btn-active-text);
       border-color: var(--btn-active);
       font-weight: 600;
     }
-    .section {
-      max-width: 900px;
-      margin: 0 auto;
+
+    body.portal-mode button.ctrl-btn,
+    body.portal-mode a.ctrl-link {
+      background: #131a26;
+      border-color: #263247;
+      color: #d7e2f2;
     }
-    .section-head {
+
+    body.portal-mode button.ctrl-btn.active {
+      background: #a8cbff;
+      border-color: #a8cbff;
+      color: #05070b;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==================== 模式 1：GitHub 个人主页整版实景模拟 ==================== */
+    .gh-page {
+      max-width: 1244px;
+      margin: 0 auto;
+      padding: 24px 20px 72px;
+    }
+
+    .gh-subnav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      border-bottom: 1px solid var(--border-muted);
+      margin-bottom: 24px;
+      padding-bottom: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .gh-subnav span {
+      padding: 10px 4px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gh-subnav span.current {
+      color: var(--text);
+      font-weight: 600;
+      border-bottom: 2px solid var(--accent-tab);
+    }
+
+    .gh-count {
+      font-size: 11.5px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--btn-bg);
+      color: var(--muted);
+    }
+
+    /* 参照真实 GitHub 桌面端左右分栏比例：左栏 260px 头像资料区 + 24px 间距 + 右栏 940px README 容器（内含 1:1 原生 900px 画幅） */
+    .gh-grid {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 940px);
+      gap: 24px;
+      align-items: start;
+      justify-content: center;
+    }
+
+    .gh-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .gh-avatar-wrap {
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #05070b;
+      flex-shrink: 0;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
+    }
+
+    .gh-avatar-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .gh-names h2 {
+      margin: 4px 0 2px;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .gh-names p {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 300;
+      color: var(--muted);
+    }
+
+    .gh-bio {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .gh-follow-mock {
+      width: 100%;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .gh-meta {
+      list-style: none;
+      margin: 2px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .gh-meta li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      word-break: break-all;
+    }
+
+    .gh-meta a {
+      color: var(--link);
+      text-decoration: none;
+    }
+
+    .gh-meta a:hover {
+      text-decoration: underline;
+    }
+
+    /* 右侧同名仓库特殊 README 容器：内边距 20px 时内容区恰为 900px，保证桌面宽版 SVG 1:1 零拉伸锐利呈现 */
+    .gh-readme-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px 22px;
+      background: var(--canvas-subtle);
+    }
+
+    .gh-readme-head {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       flex-wrap: wrap;
-      margin-bottom: 12px;
-      gap: 12px;
-    }
-    .section-head h2 {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 600;
-    }
-    .section-head span {
+      gap: 8px;
+      margin-bottom: 14px;
       font-size: 12.5px;
       color: var(--muted);
     }
-    /* 16px 纵向间距与 GitHub README 两个相邻 <p> 段落的真实渲染间距保持一致 */
+
+    .gh-readme-path {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .gh-readme-path span {
+      color: var(--muted);
+    }
+
+    /* 16px 纵向间距与真实 GitHub Markdown 两个相邻 <p> 段落渲染间距一致 */
     .stage {
       width: 100%;
+      max-width: 900px;
       display: flex;
       flex-direction: column;
       gap: 16px;
-      transition: max-width 0.25s ease;
     }
-    /* 手机窄版锁定 420px 对应窄版 SVG 原生宽度，用于在大屏桌面直检移动端排布 */
-    .stage.narrow {
-      max-width: 420px;
+
+    .hero-portal-trigger {
+      position: relative;
+      display: block;
+      text-decoration: none;
+      border-radius: 16px;
+      cursor: pointer;
     }
+
+    .hero-portal-trigger::after {
+      content: "点击切换至本地「全屏交互门户」预览 ↗";
+      position: absolute;
+      right: 16px;
+      top: 14px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(12, 20, 34, 0.88);
+      border: 1px solid rgba(168, 203, 255, 0.45);
+      color: #e4f0ff;
+      font-size: 11.5px;
+      opacity: 0;
+      transform: translateY(-2px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      pointer-events: none;
+    }
+
+    .hero-portal-trigger:hover::after,
+    .hero-portal-trigger:focus-visible::after {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     .stage img {
       display: block;
       width: 100%;
       height: auto;
     }
+
+    /* 手机窄版模拟态：单列锁定 420px 产物原生宽度，左侧头像区折叠为紧凑移动端顶栏 */
+    .gh-page.narrow {
+      max-width: 460px;
+      padding-top: 18px;
+    }
+
+    .gh-page.narrow .gh-subnav {
+      gap: 14px;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+    }
+
+    .gh-page.narrow .gh-grid {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .gh-page.narrow .gh-sidebar {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .gh-page.narrow .gh-avatar-wrap {
+      width: 68px;
+      height: 68px;
+    }
+
+    .gh-page.narrow .gh-names h2 {
+      font-size: 18px;
+      margin: 0;
+    }
+
+    .gh-page.narrow .gh-names p {
+      font-size: 14px;
+    }
+
+    .gh-page.narrow .gh-bio,
+    .gh-page.narrow .gh-follow-mock,
+    .gh-page.narrow .gh-meta {
+      width: 100%;
+    }
+
+    .gh-page.narrow .gh-readme-box {
+      padding: 12px 0 0;
+      border: none;
+      background: transparent;
+    }
+
+    .gh-page.narrow .stage {
+      max-width: 420px;
+    }
+
+    /* ==================== 模式 2：全屏 20 万粒子交互门户沙盒 ==================== */
+    .portal-workspace {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #05070b;
+      position: relative;
+    }
+
+    .portal-frame-shell {
+      width: 100%;
+      height: 100%;
+      transition: border-radius 0.2s ease;
+      overflow: hidden;
+      background: #000000;
+    }
+
+    /* 手机轻载档自测视口（390×820，触发 site/ 内部 <=760px 的 65,536 粒子切档断点） */
+    .portal-frame-shell.mobile-sim {
+      width: 390px;
+      height: min(820px, calc(100vh - 84px));
+      border-radius: 24px;
+      border: 1px solid #263247;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+    }
+
+    #portal-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background: #000000;
+    }
+
+    @media (max-width: 1020px) {
+      .gh-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .gh-sidebar {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .gh-avatar-wrap {
+        width: 76px;
+        height: 76px;
+      }
+
+      .gh-bio,
+      .gh-follow-mock,
+      .gh-meta {
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
-  <!-- 纯静态本地验收页：通过 ../assets/ 相对路径直读 4 张正式 SVG，支持双击 file:// 打开；Phase 3 将在此扩展双模交互标签页与左侧资料栏模拟 -->
-  <div class="toolbar">
-    <div>
-      <h1>EtherealVoyage · GitHub Profile v2 整版预览</h1>
-      <p>Phase 2 离线转曲整版主页（3D 自漫游发光粒子球 Hero + Bento 双舱组合）· 重跑 scripts/build.ps1 后刷新即可更新</p>
-    </div>
-    <div class="controls">
-      <button id="btn-dark" class="active" onclick="setTheme('dark')">GitHub 深色页</button>
-      <button id="btn-light" onclick="setTheme('light')">GitHub 浅色页</button>
-      <button id="btn-wide" class="active" onclick="setViewport('wide')">桌面宽版 (900px)</button>
-      <button id="btn-narrow" onclick="setViewport('narrow')">手机窄版 (420px)</button>
-    </div>
-  </div>
+  <!-- 纯静态双模验收工作台：无 fetch() 与 type="module"，支持直接通过 file:// 双击打开同时验收 GitHub 主页与全屏交互门户 -->
+  <header class="workbench-bar">
+    <div class="workbench-inner">
+      <div class="mode-tabs" role="tablist" aria-label="预览模式切换">
+        <button id="tab-profile" class="tab-btn active" role="tab" aria-selected="true" onclick="setMode('profile')">
+          GitHub 主页实景模拟
+        </button>
+        <button id="tab-portal" class="tab-btn" role="tab" aria-selected="false" onclick="setMode('portal')">
+          全屏交互门户
+        </button>
+      </div>
 
-  <div class="section">
-    <div class="section-head">
-      <h2>正式整版产物预览（Hero + Bento）</h2>
-      <span id="viewport-spec">当前预览：assets/hero-wide.svg (900×500) + assets/bento-wide.svg (900×380)</span>
+      <!-- 模式 1 专属控制项：完全保留 A4 验收项要求的深浅色背景与 900px/420px 宽窄屏按钮文案 -->
+      <div id="controls-profile" class="controls">
+        <div class="ctrl-group">
+          <button id="btn-dark" class="ctrl-btn active" onclick="setTheme('dark')">GitHub 深色页</button>
+          <button id="btn-light" class="ctrl-btn" onclick="setTheme('light')">GitHub 浅色页</button>
+        </div>
+        <span class="ctrl-divider" aria-hidden="true"></span>
+        <div class="ctrl-group">
+          <button id="btn-wide" class="ctrl-btn active" onclick="setViewport('wide')">桌面宽版 (900px)</button>
+          <button id="btn-narrow" class="ctrl-btn" onclick="setViewport('narrow')">手机窄版 (420px)</button>
+        </div>
+      </div>
+
+      <!-- 模式 2 专属控制项：一键在本地工作台切换 20 万桌面满血档、6.5 万窄屏轻载档与 2D Canvas 兜底回退态 -->
+      <div id="controls-portal" class="controls hidden">
+        <div class="ctrl-group">
+          <button id="btn-portal-desktop" class="ctrl-btn active" onclick="setPortalPreset('desktop')">
+            桌面满屏 (20万粒子)
+          </button>
+          <button id="btn-portal-mobile" class="ctrl-btn" onclick="setPortalPreset('mobile')">
+            窄屏轻载 (390px · 6.5万粒子)
+          </button>
+          <button id="btn-portal-canvas" class="ctrl-btn" onclick="setPortalPreset('canvas')">
+            2D Canvas 回退自测
+          </button>
+        </div>
+        <span class="ctrl-divider" aria-hidden="true"></span>
+        <a class="ctrl-link" href="../site/index.html" target="_blank" rel="noopener">独立打开 site/index.html ↗</a>
+      </div>
     </div>
-    <!-- 刻意使用按钮手动切换宽窄产物 src，免去在桌面显示器上反复拖拽窗口以触发 max-width: 600px -->
-    <div id="stage" class="stage">
-      <img id="hero-img" src="../assets/hero-wide.svg" alt="EtherealVoyage Hero 3D 粒子球主视觉预览" />
-      <img id="bento-img" src="../assets/bento-wide.svg" alt="EtherealVoyage Bento 个人定位与代表作双舱预览" />
+  </header>
+
+  <!-- 视图 1：参照真实 GitHub 个人主页左右栏比例的整版预览（默认展示桌面宽版 900px） -->
+  <main id="view-profile" class="gh-page">
+    <nav class="gh-subnav" aria-hidden="true">
+      <span class="current">Overview</span>
+      <span>Repositories <b class="gh-count">2</b></span>
+      <span>Projects</span>
+    </nav>
+
+    <div class="gh-grid">
+      <aside class="gh-sidebar" aria-label="GitHub 左侧个人资料栏比例模拟">
+        <div class="gh-avatar-wrap" aria-hidden="true">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="avBg" cx="38%" cy="34%" r="72%">
+                <stop offset="0%" stop-color="#15233a" />
+                <stop offset="55%" stop-color="#070a10" />
+                <stop offset="100%" stop-color="#000000" />
+              </radialGradient>
+              <radialGradient id="avRim" cx="32%" cy="28%" r="70%">
+                <stop offset="0%" stop-color="#e4f0ff" stop-opacity="0.92" />
+                <stop offset="45%" stop-color="#a8cbff" stop-opacity="0.38" />
+                <stop offset="100%" stop-color="#2a4a78" stop-opacity="0.06" />
+              </radialGradient>
+            </defs>
+            <rect width="120" height="120" fill="url(#avBg)" />
+            <circle cx="60" cy="60" r="34" fill="none" stroke="url(#avRim)" stroke-width="1.2" stroke-dasharray="1.2 3.2" />
+            <circle cx="60" cy="60" r="27" fill="none" stroke="#a8cbff" stroke-opacity="0.32" stroke-width="0.9" stroke-dasharray="0.9 4.1" />
+            <circle cx="48" cy="47" r="2.1" fill="#f2f5fa" />
+            <circle cx="69" cy="51" r="1.5" fill="#a8cbff" />
+            <circle cx="56" cy="71" r="1.4" fill="#8b96a8" />
+            <circle cx="74" cy="67" r="1.9" fill="#e4f0ff" />
+          </svg>
+        </div>
+
+        <div class="gh-names">
+          <h2>EtherealVoyage</h2>
+          <p>EtherealVoyage</p>
+        </div>
+
+        <p class="gh-bio">Calm digital craft, generative visuals, and AI-native software architecture.</p>
+        <div class="gh-follow-mock" aria-hidden="true">Follow</div>
+
+        <ul class="gh-meta">
+          <li>
+            <span aria-hidden="true">🔗</span>
+            <a href="#portal" onclick="setMode('portal'); return false;" title="本地预览直接切入全屏交互门户标签">
+              https://etherealvoyage.github.io
+            </a>
+          </li>
+        </ul>
+      </aside>
+
+      <section class="gh-readme-box" aria-label="同名仓库 README 渲染区">
+        <div class="gh-readme-head">
+          <div class="gh-readme-path">EtherealVoyage <span>/</span> README.md</div>
+          <span id="viewport-spec">当前产物：assets/hero-wide.svg (900×500) + assets/bento-wide.svg (900×380)</span>
+        </div>
+
+        <div id="stage" class="stage">
+          <!-- 本地模拟视图中点击 Hero 直接切至本地“全屏交互门户”预览标签，防止线上尚未部署前跳往外部 404（见 docs/requirements.md 第 3 节） -->
+          <a
+            class="hero-portal-trigger"
+            href="#portal"
+            onclick="setMode('portal'); return false;"
+            aria-label="点击进入本地全屏 20 万粒子交互门户预览"
+          >
+            <img id="hero-img" src="../assets/hero-wide.svg" alt="EtherealVoyage Hero 3D 粒子球主视觉预览" />
+          </a>
+          <img id="bento-img" src="../assets/bento-wide.svg" alt="EtherealVoyage Bento 个人定位与代表作双舱预览" />
+        </div>
+      </section>
     </div>
-  </div>
+  </main>
+
+  <!-- 视图 2：按需挂载本地 ../site/index.html，切回主页模拟时自动卸载为空白页以彻底释放后台显卡负载 -->
+  <section id="view-portal" class="portal-workspace hidden" aria-label="全屏 20 万粒子交互门户预览">
+    <div id="portal-shell" class="portal-frame-shell">
+      <iframe id="portal-frame" title="EtherealVoyage Interactive Particle Space" src="about:blank"></iframe>
+    </div>
+  </section>
 
   <script>
+    let currentMode = 'profile';
+    let currentPortalPreset = 'desktop';
+
+    function resolvePortalSrc(preset) {
+      return preset === 'canvas' ? '../site/index.html?fallback=canvas' : '../site/index.html';
+    }
+
+    // 双模工作台切换：进入门户标签时才按需加载 ../site/index.html，退出时置为 about:blank 保证零后台 WebGL 占用
+    function setMode(mode) {
+      const isPortal = mode === 'portal';
+      currentMode = isPortal ? 'portal' : 'profile';
+
+      document.body.classList.toggle('portal-mode', isPortal);
+      document.getElementById('tab-profile').classList.toggle('active', !isPortal);
+      document.getElementById('tab-profile').setAttribute('aria-selected', String(!isPortal));
+      document.getElementById('tab-portal').classList.toggle('active', isPortal);
+      document.getElementById('tab-portal').setAttribute('aria-selected', String(isPortal));
+
+      document.getElementById('controls-profile').classList.toggle('hidden', isPortal);
+      document.getElementById('controls-portal').classList.toggle('hidden', !isPortal);
+      document.getElementById('view-profile').classList.toggle('hidden', isPortal);
+      document.getElementById('view-portal').classList.toggle('hidden', !isPortal);
+
+      const frame = document.getElementById('portal-frame');
+      if (isPortal) {
+        const targetSrc = resolvePortalSrc(currentPortalPreset);
+        if (frame.getAttribute('src') !== targetSrc) {
+          frame.setAttribute('src', targetSrc);
+        }
+      } else {
+        frame.setAttribute('src', 'about:blank');
+      }
+    }
+
+    function setPortalPreset(preset) {
+      currentPortalPreset = preset;
+      document.getElementById('btn-portal-desktop').classList.toggle('active', preset === 'desktop');
+      document.getElementById('btn-portal-mobile').classList.toggle('active', preset === 'mobile');
+      document.getElementById('btn-portal-canvas').classList.toggle('active', preset === 'canvas');
+      document.getElementById('portal-shell').classList.toggle('mobile-sim', preset === 'mobile');
+
+      if (currentMode === 'portal') {
+        const frame = document.getElementById('portal-frame');
+        const targetSrc = resolvePortalSrc(preset);
+        if (frame.getAttribute('src') !== targetSrc) {
+          frame.setAttribute('src', targetSrc);
+        }
+      }
+    }
+
     // 主题切换仅改变外围模拟的 GitHub 页面背景，卡片按需求固定保持纯黑画廊质感不反白
     function setTheme(mode) {
       document.body.classList.toggle('light', mode === 'light');
       document.getElementById('btn-dark').classList.toggle('active', mode === 'dark');
       document.getElementById('btn-light').classList.toggle('active', mode === 'light');
     }
-    // 视口切换同步替换 Hero 与 Bento 两张产物并收窄舞台宽度，模拟 README.md 中 max-width: 600px 的响应式切换
+
+    // 视口切换同步替换 Hero 与 Bento 宽窄产物并折叠左侧资料栏，模拟 README.md 中 max-width: 600px 的响应式排布
     function setViewport(mode) {
       const isNarrow = mode === 'narrow';
       document.getElementById('btn-wide').classList.toggle('active', !isNarrow);
       document.getElementById('btn-narrow').classList.toggle('active', isNarrow);
-      document.getElementById('stage').classList.toggle('narrow', isNarrow);
+      document.getElementById('view-profile').classList.toggle('narrow', isNarrow);
       document.getElementById('hero-img').src = isNarrow
         ? '../assets/hero-narrow.svg'
         : '../assets/hero-wide.svg';
@@ -167,9 +710,16 @@
         ? '../assets/bento-narrow.svg'
         : '../assets/bento-wide.svg';
       document.getElementById('viewport-spec').textContent = isNarrow
-        ? '当前预览：assets/hero-narrow.svg (420×440) + assets/bento-narrow.svg (420×520)'
-        : '当前预览：assets/hero-wide.svg (900×500) + assets/bento-wide.svg (900×380)';
+        ? '当前产物：assets/hero-narrow.svg (420×440) + assets/bento-narrow.svg (420×520)'
+        : '当前产物：assets/hero-wide.svg (900×500) + assets/bento-wide.svg (900×380)';
     }
+
+    // 接收内嵌 site/index.html 底部“GitHub Profile ↗”胶囊发来的返回指令，实现本地工作台内闭环往返跳转
+    window.addEventListener('message', function (e) {
+      if (e && e.data && e.data.type === 'ethereal:show-profile') {
+        setMode('profile');
+      }
+    });
   </script>
 </body>
 </html>

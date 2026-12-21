@@ -15,29 +15,38 @@ $exitCode = 0
 try {
     # 必须严格先渲染再校验，确保 verify.mjs 检验的是本次新落盘产物而非磁盘旧文件；
     # 注意 PowerShell 的 ErrorActionPreference='Stop' 不会捕获外部程序（node）的非零退出码，必须手动检查 $LASTEXITCODE
-    Write-Host "[1/2] 正在执行 SVG 与 README 渲染..."
+    Write-Host "[1/2] 正在执行 SVG、README 渲染与 site/ 配置同步..."
     node scripts/render.mjs
     if ($LASTEXITCODE -ne 0) {
         throw "scripts/render.mjs 执行失败，退出码：$LASTEXITCODE"
     }
 
-    Write-Host "[2/2] 正在执行 SVG 安全、体积与链接校验..."
+    Write-Host "[2/2] 正在执行双端安全、体积、粒子预算与链接对齐校验..."
     node scripts/verify.mjs
     if ($LASTEXITCODE -ne 0) {
         throw "scripts/verify.mjs 校验未通过，退出码：$LASTEXITCODE"
     }
 
-    # 按项目完成标准打印产物尺寸与最新修改时间，作为本地已重新构建的客观验收证据
-    Write-Host "渲染产物更新时间检查："
+    # 按项目完成标准打印双端正式产物尺寸与最新修改时间，作为本地已重新构建的客观验收证据
+    Write-Host "正式产物更新时间检查："
     Get-ChildItem -Path (Join-Path $ProjectRoot 'assets') -Filter '*.svg' |
         Sort-Object Name |
         ForEach-Object {
             $kb = [math]::Round($_.Length / 1024, 2)
-            Write-Host ("  - {0} ({1} KB, 更新于 {2})" -f $_.Name, $kb, $_.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss'))
+            Write-Host ("  - assets/{0} ({1} KB, 更新于 {2})" -f $_.Name, $kb, $_.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss'))
         }
+    Get-ChildItem -Path (Join-Path $ProjectRoot 'site') -File |
+        Sort-Object Name |
+        ForEach-Object {
+            $kb = [math]::Round($_.Length / 1024, 2)
+            Write-Host ("  - site/{0} ({1} KB, 更新于 {2})" -f $_.Name, $kb, $_.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss'))
+        }
+    $previewFile = Get-Item -Path (Join-Path $ProjectRoot 'preview\index.html')
+    $previewKb = [math]::Round($previewFile.Length / 1024, 2)
+    Write-Host ("  - preview/{0} ({1} KB, 更新于 {2})" -f $previewFile.Name, $previewKb, $previewFile.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss'))
 }
 catch {
-    Write-Error $_.Exception.Message
+    Write-Error $_.Exception.Message -ErrorAction Continue
     $exitCode = 1
 }
 

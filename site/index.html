@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- BEGIN CONFIG_META (由 scripts/render.mjs 同步自 data/config.json) -->
+  <title>EtherealVoyage — Interactive Particle Space</title>
+  <meta name="description" content="EtherealVoyage — The privilege of a lifetime is to become who you truly are." />
+<!-- END CONFIG_META -->
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="viewport" aria-label="EtherealVoyage interactive 3D particle sphere">
+    <!-- BEGIN CONFIG_CANVAS (通过 dataset 传递配色，避免 file:// 协议下 fetch 本地 JSON 触发 CORS 拦截) -->
+    <canvas
+      id="planet-canvas"
+      data-col-glow="#2a4a78"
+      data-col-accent="#a8cbff"
+      data-col-bright="#e4f0ff"
+    ></canvas>
+<!-- END CONFIG_CANVAS -->
+
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- 悬浮文案层统一设为 pointer-events: none，保证指针在文字上方划过时仍能无阻挡吹动底层三维粒子球 -->
+    <div class="hud">
+      <!-- BEGIN CONFIG_HUD (由 scripts/render.mjs 同步自 data/config.json) -->
+      <header class="brand">
+        <span class="emblem" aria-hidden="true">
+          <i class="d1"></i><i class="d2"></i><i class="d3"></i><i class="d4"></i>
+        </span>
+        <span class="username">EtherealVoyage</span>
+      </header>
+
+      <section class="editorial">
+        <p class="slogan">
+          <span class="slogan-line">The privilege of a lifetime</span>
+          <span class="slogan-line"><span class="slogan-muted">is to become </span><span class="slogan-accent">who you truly are.</span></span>
+        </p>
+      </section>
+<!-- END CONFIG_HUD -->
+    </div>
+
+    <!-- 底部返回胶囊显式开启独立指针响应并标记 data-ignore-pointer，sphere.js 检测到该区域时忽略风吹射线采样 -->
+    <nav class="footer-nav" aria-label="Return navigation">
+      <!-- BEGIN CONFIG_NAV (由 scripts/render.mjs 同步自 data/config.json) -->
+      <a
+        id="back-profile-link"
+        class="back-pill"
+        href="https://github.com/EtherealVoyage"
+        data-ignore-pointer="true"
+      >
+        <span class="pill-dot" aria-hidden="true"></span>
+        <span>GitHub Profile ↗</span>
+      </a>
+<!-- END CONFIG_NAV -->
+    </nav>
+  </main>
+
+  <!-- 采用传统 defer 脚本而非 type="module"，规避 Chromium/Edge 在 file:// 本地直接双击时的模块跨域拦截（见 docs/decisions.md D3） -->
+  <script defer src="./sphere.js"></script>
+</body>
+</html>

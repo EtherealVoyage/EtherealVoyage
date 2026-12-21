@@ -12,6 +12,10 @@ const ROOT = new URL('..', import.meta.url);
 const CONFIG_PATH = new URL('data/config.json', ROOT);
 const ASSETS_DIR = new URL('assets/', ROOT);
 const README_PATH = new URL('README.md', ROOT);
+const SITE_INDEX_PATH = new URL('site/index.html', ROOT);
+const SITE_STYLE_PATH = new URL('site/style.css', ROOT);
+const SITE_SCRIPT_PATH = new URL('site/sphere.js', ROOT);
+const PREVIEW_INDEX_PATH = new URL('preview/index.html', ROOT);
 const INTER_FILES_DIR = new URL('node_modules/@fontsource/inter/files/', ROOT);
 
 // opentype.js 1.3.x 不支持解析 .woff2 压缩格式，必须显式指向包内静态 .woff 文件
@@ -930,6 +934,112 @@ export function renderReadme(cfg) {
 `;
 }
 
+function replaceMarkedBlock(source, markerName, innerLines, commentStyle = 'html') {
+  const pattern =
+    commentStyle === 'css'
+      ? new RegExp(`(\\/\\* BEGIN ${markerName}\\b[^*]*\\*\\/)([\\s\\S]*?)(\\/\\* END ${markerName} \\*\\/)`)
+      : new RegExp(`(<!-- BEGIN ${markerName}\\b[^>]*-->)([\\s\\S]*?)(<!-- END ${markerName} -->)`);
+  if (!pattern.test(source)) {
+    throw new Error(`同步 site/ 配置失败：未找到标记块 ${markerName}`);
+  }
+  return source.replace(pattern, (_, open, _old, close) => `${open}\n${innerLines}\n${close}`);
+}
+
+// 将 data/config.json 的文案、链接与色板离线烘焙进 site/ 静态文件，使 site/ 无需运行时 fetch 本地 JSON 即可双击打开并与主页严格同源
+export async function syncSiteWithConfig(cfg) {
+  const p = cfg.palette;
+  const slogan = cfg.hero.slogan;
+  const fullSlogan = `${slogan.line1} ${slogan.line2Prefix}${slogan.line2Accent}`;
+
+  let html = await readFile(SITE_INDEX_PATH, 'utf8');
+  html = replaceMarkedBlock(
+    html,
+    'CONFIG_META',
+    [
+      `  <title>${esc(cfg.username)} — Interactive Particle Space</title>`,
+      `  <meta name="description" content="${esc(`${cfg.username} — ${fullSlogan}`)}" />`,
+    ].join('\n')
+  );
+  html = replaceMarkedBlock(
+    html,
+    'CONFIG_CANVAS',
+    [
+      '    <canvas',
+      '      id="planet-canvas"',
+      `      data-col-glow="${esc(p.accentGlow)}"`,
+      `      data-col-accent="${esc(p.accent)}"`,
+      `      data-col-bright="${esc(p.accentBright)}"`,
+      '    ></canvas>',
+    ].join('\n')
+  );
+  html = replaceMarkedBlock(
+    html,
+    'CONFIG_HUD',
+    [
+      '      <header class="brand">',
+      '        <span class="emblem" aria-hidden="true">',
+      '          <i class="d1"></i><i class="d2"></i><i class="d3"></i><i class="d4"></i>',
+      '        </span>',
+      `        <span class="username">${esc(cfg.username)}</span>`,
+      '      </header>',
+      '',
+      '      <section class="editorial">',
+      '        <p class="slogan">',
+      `          <span class="slogan-line">${esc(slogan.line1)}</span>`,
+      `          <span class="slogan-line"><span class="slogan-muted">${esc(slogan.line2Prefix)}</span><span class="slogan-accent">${esc(slogan.line2Accent)}</span></span>`,
+      '        </p>',
+      '      </section>',
+    ].join('\n')
+  );
+  html = replaceMarkedBlock(
+    html,
+    'CONFIG_NAV',
+    [
+      '      <a',
+      '        id="back-profile-link"',
+      '        class="back-pill"',
+      `        href="${esc(cfg.profileUrl)}"`,
+      '        data-ignore-pointer="true"',
+      '      >',
+      '        <span class="pill-dot" aria-hidden="true"></span>',
+      '        <span>GitHub Profile ↗</span>',
+      '      </a>',
+    ].join('\n')
+  );
+  await writeFile(SITE_INDEX_PATH, toCrlf(html), 'utf8');
+
+  let css = await readFile(SITE_STYLE_PATH, 'utf8');
+  css = replaceMarkedBlock(
+    css,
+    'CONFIG_PALETTE',
+    [
+      ':root {',
+      `  --bg-pure: ${p.bgPure};`,
+      `  --bg-deep: ${p.bgDeep};`,
+      `  --border: ${p.border};`,
+      `  --border-active: ${p.borderActive};`,
+      `  --username: ${p.username};`,
+      `  --text-primary: ${p.textPrimary};`,
+      `  --text-secondary: ${p.textSecondary};`,
+      `  --accent: ${p.accent};`,
+      `  --accent-bright: ${p.accentBright};`,
+      `  --accent-glow: ${p.accentGlow};`,
+      '}',
+    ].join('\n'),
+    'css'
+  );
+  await writeFile(SITE_STYLE_PATH, toCrlf(css), 'utf8');
+
+  // 统一保持仓库既有 CRLF 换行符约定，避免跨工具编辑引入 LF/CRLF 混排差异
+  for (const staticPath of [SITE_SCRIPT_PATH, PREVIEW_INDEX_PATH]) {
+    const raw = await readFile(staticPath, 'utf8');
+    const normalized = toCrlf(raw);
+    if (raw !== normalized) {
+      await writeFile(staticPath, normalized, 'utf8');
+    }
+  }
+}
+
 async function main() {
   const cfg = JSON.parse(await readFile(CONFIG_PATH, 'utf8'));
   const fonts = await loadFonts();
@@ -944,8 +1054,9 @@ async function main() {
   await writeFile(new URL('bento-narrow.svg', ASSETS_DIR), toCrlf(renderBentoSvg(cfg, fonts, 'narrow')), 'utf8');
 
   await writeFile(README_PATH, toCrlf(renderReadme(cfg)), 'utf8');
+  await syncSiteWithConfig(cfg);
   const labCount = Array.isArray(cfg.labs?.items) ? cfg.labs.items.length : 0;
-  console.log(`渲染完成：已输出 4 张纯黑离线转曲 SVG（作品展位 ${labCount} 项）及 README.md`);
+  console.log(`渲染完成：已输出 4 张纯黑离线转曲 SVG（作品展位 ${labCount} 项）、README.md 并同步 site/ 配置`);
 }
 
 // 仅在作为主脚本直接运行时执行落盘，允许验证脚本按模块导入纯渲染函数做多边界自测；

@@ -80,12 +80,13 @@
     return { x: px, y: py, z: pz, nx: px / nl, ny: py / nl, nz: pz / nl, proximity };
   }
 
-  // 嵌入本地 preview/index.html 时，点击底部返回胶囊通知外层直接切回主页模拟标签，避免未部署前跳往外部页面
+  // 仅当由本地 preview/index.html 以 ?preview=1 嵌入时，点击返回胶囊通知外层切回主页模拟，避免线上被第三方 iframe 嵌入时拦死返回链接
   function bindPreviewBackBridge() {
     const link = document.getElementById('back-profile-link');
     if (!link) return;
+    const isPreview = new URLSearchParams(window.location.search || '').get('preview') === '1';
     link.addEventListener('click', function (e) {
-      if (window.parent && window.parent !== window) {
+      if (isPreview && window.parent && window.parent !== window) {
         try {
           window.parent.postMessage({ type: 'ethereal:show-profile' }, '*');
           e.preventDefault();

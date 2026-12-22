@@ -475,7 +475,7 @@
     /* 手机轻载档自测视口（390×820，触发 site/ 内部 <=760px 的 65,536 粒子切档断点） */
     .portal-frame-shell.mobile-sim {
       width: 390px;
-      height: min(820px, calc(100vh - 84px));
+      height: min(820px, calc(100% - 24px));
       border-radius: 24px;
       border: 1px solid #263247;
       box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
@@ -644,7 +644,9 @@
     let currentPortalPreset = 'desktop';
 
     function resolvePortalSrc(preset) {
-      return preset === 'canvas' ? '../site/index.html?fallback=canvas' : '../site/index.html';
+      return preset === 'canvas'
+        ? '../site/index.html?fallback=canvas&preview=1'
+        : '../site/index.html?preview=1';
     }
 
     // 双模工作台切换：进入门户标签时才按需加载 ../site/index.html，退出时置为 about:blank 保证零后台 WebGL 占用
@@ -716,7 +718,8 @@
 
     // 接收内嵌 site/index.html 底部“GitHub Profile ↗”胶囊发来的返回指令，实现本地工作台内闭环往返跳转
     window.addEventListener('message', function (e) {
-      if (e && e.data && e.data.type === 'ethereal:show-profile') {
+      const frame = document.getElementById('portal-frame');
+      if (frame && e && e.source === frame.contentWindow && e.data && e.data.type === 'ethereal:show-profile') {
         setMode('profile');
       }
     });

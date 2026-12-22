@@ -251,3 +251,14 @@ body {
     letter-spacing: 0.095em;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .back-pill {
+    transition: none;
+  }
+
+  .back-pill:hover,
+  .back-pill:focus-visible {
+    transform: none;
+  }
+}

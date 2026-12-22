@@ -33,7 +33,7 @@
   2. `preview/index.html` 升级为双模实景工作台（含 GitHub 左侧资料栏比例模拟、点击 Hero 本地切入门户、底部 `GitHub Profile ↗` `postMessage` 返回闭环及窄屏顶栏折行自适应高度）；
   3. `render.mjs` 离线同步 `config.json` 至 `site/` 并统一 CRLF，`verify.mjs` 扩展 `site/`、`preview/` 与 `build.ps1` BOM/CRLF/禁区/语法全量校验，`pwsh -File scripts/build.ps1` 输出 `BUILD_EXIT_CODE=0`，Phase 3 零背景只读审查 4 中 + 4 低意见已全部修复闭环。
 - **未完成项（Phase 4 紧接动作）**：
-  1. 执行完整档零背景接手测试（开零背景只读子代理仅凭根目录 `AGENTS.md` 索引模拟新对话接手并做全仓终审），向 Warren 交付最终审查提示词；
+  1. 执行完整档零背景接手测试（开零背景只读子代理仅凭根目录 `AGENTS.md` 索引模拟新对话接手并做全仓终审），向 Warren 交付最终审查提示词（指仅凭根目录 `AGENTS.md` 索引模拟新对话只读接手并审查全仓的提示词）；
   2. 请 Warren 双击本地 `preview/index.html` 与 `site/index.html` 按 `docs/acceptance.md` 亲手实测确认 A1~A7（确认后将对应状态更新为 `已实测通过`）；
   3. 仅在获 Warren 明确单次上线授权后，合并 `feature/v2-overhaul` 至 `main`、推送同名主页仓库 `EtherealVoyage/EtherealVoyage` 与站点仓库 `EtherealVoyage/EtherealVoyage.github.io`（或启用 Pages），核验 A8 线上闭环。
 - **现场状态**：当前分支 `feature/v2-overhaul`（Phase 3 代码提交 `1fc579a`，紧随本账本提交），`main` 分支保持 `1288453` 未动，工作区干净，无残留临时文件或后台服务进程。

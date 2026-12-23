@@ -1,24 +1,38 @@
-// 自动化校验脚本：拦截会被 GitHub 沙箱剥离的脚本、外链（含 <style> 内联外链）、超限大文件、粒子越界、README 断链及 site/ 交互页违规项
+// 自动化校验脚本：拦截会被 GitHub 沙箱剥离的脚本、外链（含 <style> 内联外链）、超限大文件、粒子越界、四态 <picture> 失序、候选头像 PNG 损坏及 site/ 违规项
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { normalizeLabItems } from './render.mjs';
 
 // 基于脚本自身 URL 逆推仓库根目录（前提：位于 scripts/ 下），避免从非根目录执行时定位偏差
 const ROOT = new URL('..', import.meta.url);
 
-// v2 硬性阈值（见 docs/requirements.md 第 3 节与 docs/decisions.md D3）：
-// 单张 SVG <= 200 KB（204,800 字节），作品舱 <= 6 项，site/ 零打包纯原生未压缩源码 <= 56 KB
+// v3 硬性阈值（见 docs/requirements.md 第 3 节与 docs/decisions.md D3/D8/D9）：
+// 单张 SVG <= 200 KB（204,800 字节），候选头像 PNG <= 512 KB（524,288 字节），site/ 未压缩源码 <= 56 KB（57,344 字节）
 const MAX_SVG_BYTES = 200 * 1024;
+const MAX_AVATAR_BYTES = 512 * 1024;
 const MAX_SITE_TOTAL_BYTES = 56 * 1024;
-const MAX_LAB_ITEMS = 6;
-const REQUIRED_SVGS = ['hero-wide.svg', 'hero-narrow.svg', 'bento-wide.svg', 'bento-narrow.svg'];
+const REQUIRED_SVGS = ['hero-dark-wide.svg', 'hero-dark-narrow.svg', 'hero-light-wide.svg', 'hero-light-narrow.svg'];
 const REQUIRED_SITE_FILES = ['index.html', 'style.css', 'sphere.js'];
+const REQUIRED_PALETTE_KEYS = [
+  'bgPure',
+  'bgDeep',
+  'border',
+  'borderActive',
+  'username',
+  'textPrimary',
+  'textSecondary',
+  'accent',
+  'accentBright',
+  'accentGlow',
+  'accentWarm',
+];
 const PARTICLE_BUDGET = {
-  'hero-wide.svg': { min: 10000, max: 20000, maxPaths: 450, cx: 648, cy: 248, radius: 176 },
-  'hero-narrow.svg': { min: 4500, max: 10000, maxPaths: 400, cx: 210, cy: 166, radius: 102 },
+  'hero-dark-wide.svg': { min: 10000, max: 20000, maxPaths: 450, cx: 648, cy: 210, radius: 176 },
+  'hero-light-wide.svg': { min: 10000, max: 20000, maxPaths: 450, cx: 648, cy: 210, radius: 176 },
+  'hero-dark-narrow.svg': { min: 4500, max: 10000, maxPaths: 400, cx: 210, cy: 146, radius: 98 },
+  'hero-light-narrow.svg': { min: 4500, max: 10000, maxPaths: 400, cx: 210, cy: 146, radius: 98 },
 };
 const SPHERE_ANIM_CLASSES = ['.sa', '.sb', '.sc', '.r0', '.r1'];
 const SITE_PALETTE_VARS = [
@@ -327,8 +341,8 @@ function extractTopLevelRules(cssText) {
   return rules;
 }
 
-// 从全部 <style> 块中解析粒子路径类半线宽，并按顶层规则与减少动画媒体查询块精确绑定选择器校验
-function parseSphereCss(content) {
+// 从全部 <style> 块中解析粒子路径类半线宽，并校验球体与新增天体场全部动画类在减少动画媒体查询下均被暂停
+function parseSphereCss(content, isWide = true) {
   const styleText = [...content.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
     .map((m) => stripCssComments(m[1]))
     .join('\n');
@@ -341,21 +355,41 @@ function parseSphereCss(content) {
     halfStrokes[m[1]] = Number(m[2]) / 2;
   }
 
+  const topRules = extractTopLevelRules(styleText);
+
   // 仅从顶层规则块收集 transform-origin: 0 0，防止被误放进 @media (prefers-reduced-motion) 后常态失效
   const originSelectors = new Set();
-  for (const rule of extractTopLevelRules(styleText)) {
-    if (!/\btransform-origin\s*:\s*0(?:px)?\s+0(?:px)?\b/i.test(rule.body)) continue;
-    for (const part of rule.selector.split(',')) {
-      originSelectors.add(part.trim());
+  const animatedSelectors = new Set();
+  for (const rule of topRules) {
+    if (/\btransform-origin\s*:\s*0(?:px)?\s+0(?:px)?\b/i.test(rule.body)) {
+      for (const part of rule.selector.split(',')) {
+        originSelectors.add(part.trim());
+      }
+    }
+    if (/\banimation(?:-name)?\s*:/i.test(rule.body)) {
+      for (const part of rule.selector.split(',')) {
+        if (part.trim()) animatedSelectors.add(part.trim());
+      }
     }
   }
   const missingOriginSelectors = SPHERE_ANIM_CLASSES.filter((cls) => !originSelectors.has(cls));
+
+  const requiredAnimClasses = [
+    ...SPHERE_ANIM_CLASSES,
+    '.st1',
+    '.st2',
+    '.st3',
+    '.orb-o1',
+    '.orb-o2',
+    ...(isWide ? ['.orb-o3'] : []),
+  ];
+  const missingAnimSelectors = requiredAnimClasses.filter((cls) => !animatedSelectors.has(cls));
 
   const hasKeyframesSp = /@keyframes\s+sp\s*\{/i.test(styleText);
   const hasKeyframesSn = /@keyframes\s+sn\s*\{/i.test(styleText);
   const reduceBlocks = extractBraceBlocks(styleText, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{/i);
 
-  // 校验减少动画媒体查询块内确已把 animation-play-state: paused 绑定到全部旋转动画选择器（或通配 *）
+  // 校验减少动画媒体查询块内确已把 animation-play-state: paused 绑定到整张 SVG 的全部动画选择器（球体自转 + 星野呼吸 + 椭圆巡航）
   const pausedSelectors = new Set();
   for (const block of reduceBlocks) {
     for (const rule of extractTopLevelRules(block)) {
@@ -365,16 +399,19 @@ function parseSphereCss(content) {
       }
     }
   }
-  const hasReducePaused =
-    pausedSelectors.has('*') || SPHERE_ANIM_CLASSES.every((cls) => pausedSelectors.has(cls));
+  const unpausedSelectors = pausedSelectors.has('*')
+    ? []
+    : [...new Set([...requiredAnimClasses, ...animatedSelectors])].filter((cls) => !pausedSelectors.has(cls));
 
   return {
     hasDotRule,
     missingOriginSelectors,
+    missingAnimSelectors,
+    unpausedSelectors,
     hasKeyframesSp,
     hasKeyframesSn,
     hasReduceBlock: reduceBlocks.length > 0,
-    hasReducePaused,
+    hasReducePaused: unpausedSelectors.length === 0,
     halfStrokes,
   };
 }
@@ -544,23 +581,10 @@ function verifySvgDimensions(content, fileName, cfg, errors) {
     errors.push(`${fileName}: width/height (${w}×${h}) 与 viewBox (0 0 ${vbW} ${vbH}) 不一致`);
   }
 
-  if (fileName === 'hero-wide.svg' && (w !== 900 || h !== 500)) {
-    errors.push(`${fileName}: 尺寸 ${w}×${h} 不符合桌面 Hero 规定尺寸 900×500`);
-  } else if (fileName === 'hero-narrow.svg' && (w !== 420 || h !== 440)) {
-    errors.push(`${fileName}: 尺寸 ${w}×${h} 不符合窄屏 Hero 规定尺寸 420×440`);
-  } else if (fileName === 'bento-wide.svg') {
-    // 对齐 scripts/render.mjs 宽版动态高度公式：<=2 项固定 380px，>=3 项按单卡步长 (118 + 16)px 顺延
-    const labCount = normalizeLabItems(cfg.labs?.items).length;
-    const expectedH = labCount <= 2 ? 380 : 380 + (labCount - 2) * (118 + 16);
-    if (w !== 900 || h !== expectedH) {
-      errors.push(`${fileName}: 尺寸 ${w}×${h} 不符合当前 ${labCount} 项配置对应的 Bento 宽版尺寸 900×${expectedH}`);
-    }
-  } else if (fileName === 'bento-narrow.svg') {
-    const labCount = normalizeLabItems(cfg.labs?.items).length;
-    const minH = labCount <= 2 ? 520 : 520 + (labCount - 2) * (114 + 16);
-    if (w !== 420 || h < minH) {
-      errors.push(`${fileName}: 尺寸 ${w}×${h} 不符合 Bento 窄版规格（宽须为 420 且高不低于 ${minH}）`);
-    }
+  if (/^hero-(?:dark|light)-wide\.svg$/.test(fileName) && (w !== 900 || h !== 420)) {
+    errors.push(`${fileName}: 尺寸 ${w}×${h} 不符合桌面 Hero 规定尺寸 900×420`);
+  } else if (/^hero-(?:dark|light)-narrow\.svg$/.test(fileName) && (w !== 420 || h !== 380)) {
+    errors.push(`${fileName}: 尺寸 ${w}×${h} 不符合窄屏 Hero 规定尺寸 420×380`);
   }
 }
 
@@ -574,6 +598,9 @@ async function verifySvgFile(filePath, fileName, cfg) {
   }
   if (info.size > MAX_SVG_BYTES) {
     errors.push(`${fileName}: 体积 ${(info.size / 1024).toFixed(1)} KB (${info.size} B) 超过上限 ${MAX_SVG_BYTES / 1024} KB`);
+  }
+  if (!hasPureCrlf(content)) {
+    errors.push(`${fileName}: 未保持纯 CRLF 换行符约定`);
   }
 
   // 缺少 xmlns 会导致浏览器与 GitHub <img> 拒绝渲染；缺少 viewBox 则无法响应 README width="100%" 自适应缩放
@@ -593,12 +620,14 @@ async function verifySvgFile(filePath, fileName, cfg) {
     }
   }
 
-  // 验证离线字体转曲生效：必须存在 <defs> 转曲字形 <path id="g0" 与正文 <use href="#g... 复用，且禁止残留 <text>
-  if (!/<path\b[^>]*\bid="g0"[^>]*\bd="[^"]+"/i.test(content)) {
-    errors.push(`${fileName}: 未检测到转曲字形定义 <path id="g0" d="...">`);
-  }
-  if (!/<use\b[^>]*\bhref="#g\d+"/i.test(content)) {
-    errors.push(`${fileName}: 正文未检测到转曲字形复用 <use href="#g...">`);
+  // 验证离线字体转曲生效：含文字的 Hero 必须存在 <defs> 转曲字形与 <use> 复用；全部 SVG 禁止残留 <text>
+  if (fileName.startsWith('hero-')) {
+    if (!/<path\b[^>]*\bid="g0"[^>]*\bd="[^"]+"/i.test(content)) {
+      errors.push(`${fileName}: 未检测到转曲字形定义 <path id="g0" d="...">`);
+    }
+    if (!/<use\b[^>]*\bhref="#g\d+"/i.test(content)) {
+      errors.push(`${fileName}: 正文未检测到转曲字形复用 <use href="#g...">`);
+    }
   }
   if (/<text\b/i.test(content)) {
     errors.push(`${fileName}: 检测到未转曲的 <text> 元素，违反离线字体转曲固化约定`);
@@ -636,9 +665,15 @@ async function verifySvgFile(filePath, fileName, cfg) {
       }
     }
 
-    const sphereCss = parseSphereCss(content);
+    const isWide = fileName.endsWith('-wide.svg');
+    const sphereCss = parseSphereCss(content, isWide);
+    if (sphereCss.missingAnimSelectors.length > 0) {
+      errors.push(`${fileName}: <style> 缺少必需的球体或天体场动画规则: ${sphereCss.missingAnimSelectors.join(', ')}`);
+    }
     if (!sphereCss.hasReduceBlock || !sphereCss.hasReducePaused) {
-      errors.push(`${fileName}: @media (prefers-reduced-motion: reduce) 块内缺少 animation-play-state: paused 暂停声明`);
+      errors.push(
+        `${fileName}: @media (prefers-reduced-motion: reduce) 未完整暂停全部动画选择器（遗漏: ${sphereCss.unpausedSelectors.join(', ') || '缺少媒体查询块'}）`
+      );
     }
     if (!sphereCss.hasDotRule) {
       errors.push(`${fileName}: #sphere-particles path 规则缺少 stroke-linecap:round 或 vector-effect:non-scaling-stroke`);
@@ -652,6 +687,36 @@ async function verifySvgFile(filePath, fileName, cfg) {
     for (const cls of ['d', 'b', 'e']) {
       if (!(sphereCss.halfStrokes[cls] > 0)) {
         errors.push(`${fileName}: #sphere-particles .${cls} 缺少有效的 stroke-width 声明`);
+      }
+    }
+
+    // 核验全画幅深空天体场前后遮挡分组与配置色板 accentWarm 消费
+    if (!/\bid="celestial-back"(?=[\s/>])/.test(content) || !/\bid="celestial-front"(?=[\s/>])/.test(content)) {
+      errors.push(`${fileName}: 缺少 id="celestial-back" 或 id="celestial-front" 全画幅深空天体场分层容器`);
+    }
+    const expectedWarm = String(cfg.palette?.accentWarm ?? '').trim().toLowerCase();
+    if (!expectedWarm || !content.toLowerCase().includes(expectedWarm)) {
+      errors.push(`${fileName}: 未检测到配置色板 palette.accentWarm (${expectedWarm || '未配置'}) 点缀色应用`);
+    }
+
+    // 核验深浅双态衬底契约：深色版须具备边缘归零羽化遮罩且无外框描边矩形，浅色版须具备黑曜石圆角衬底与 #1e2533 内描边
+    if (fileName.startsWith('hero-dark-')) {
+      for (const reqId of ['fieldFadeX', 'fieldFadeY', 'ambientSphere', 'ambientText']) {
+        if (!new RegExp(`\\bid="${reqId}"`).test(content)) {
+          errors.push(`${fileName}: 深色无框版缺少边缘羽化或径向暗场定义 id="${reqId}"`);
+        }
+      }
+      if (/\bid="heroBg"|\bid="heroClip"/.test(content) || /<rect\b[^>]*\bx="0\.5"\s+y="0\.5"/i.test(content)) {
+        errors.push(`${fileName}: 深色无框版禁止包含实心衬底 (#heroBg/#heroClip) 或外框描边矩形`);
+      }
+    } else if (fileName.startsWith('hero-light-')) {
+      for (const reqId of ['heroBg', 'heroClip']) {
+        if (!new RegExp(`\\bid="${reqId}"`).test(content)) {
+          errors.push(`${fileName}: 浅色版缺少黑曜石圆角衬底定义 id="${reqId}"`);
+        }
+      }
+      if (!/<rect\b[^>]*\bx="0\.5"\s+y="0\.5"[^>]*\bstroke="#1e2533"/i.test(content)) {
+        errors.push(`${fileName}: 浅色版缺少 #1e2533 极细内描边圆角矩形`);
       }
     }
 
@@ -676,20 +741,6 @@ async function verifySvgFile(filePath, fileName, cfg) {
         if (stats.pathCount === 0 || stats.pathCount > budget.maxPaths) {
           errors.push(`${fileName}: 粒子球 <path> 路径层数量 ${stats.pathCount} 超出规定区间 [1, ${budget.maxPaths}]`);
         }
-      }
-    }
-  } else if (fileName.startsWith('bento-')) {
-    const normalizedLabs = normalizeLabItems(cfg.labs?.items);
-    const expectedBentoTokens = [
-      cfg.perspective.index,
-      cfg.perspective.title,
-      cfg.labs.index,
-      ...normalizedLabs.map((it) => it.title),
-      ...normalizedLabs.map((it) => it.status),
-    ];
-    for (const token of expectedBentoTokens) {
-      if (!titleText.includes(token) || !ariaText.includes(token)) {
-        errors.push(`${fileName}: <title> 或 aria-label 缺少必需 Bento 语义文本「${token}」`);
       }
     }
   }
@@ -983,11 +1034,20 @@ async function verifySiteAndPreview(rootUrl, cfg, errors) {
 
     for (const svg of REQUIRED_SVGS) {
       if (!cleanPreview.includes(`../assets/${svg}`)) {
-        errors.push(`preview/index.html: 未完整关联正式产物 ../assets/${svg}`);
+        errors.push(`preview/index.html: 未完整关联产物 ../assets/${svg}`);
       }
+    }
+    if (!cleanPreview.includes('./avatar-candidate.png')) {
+      errors.push('preview/index.html: 未关联本地候选头像 ./avatar-candidate.png');
     }
     if (!cleanPreview.includes('../site/index.html')) {
       errors.push('preview/index.html: 未关联本地交互门户 ../site/index.html');
+    }
+    if (
+      /assets\/(?:bento|crest|pulsar)[^"'\s)]*/i.test(cleanPreview) ||
+      /\b(?:crest-slot|crest-img|FOOTER_ASSETS|CREST_ASSETS|setFooterMode|currentFooterMode)\b/.test(cleanPreview)
+    ) {
+      errors.push('preview/index.html: 检测到已废弃的 bento/crest/pulsar 断链或打样期残留状态代码');
     }
     for (const label of ['GitHub 主页实景模拟', '全屏交互门户']) {
       if (!cleanPreview.includes(label)) {
@@ -1056,19 +1116,110 @@ async function verifySiteAndPreview(rootUrl, cfg, errors) {
   return `site/ 3 个静态文件 (${(totalBytes / 1024).toFixed(2)} KB) 与 preview/ 双模工作台`;
 }
 
-// 校验指定 <picture> 块内是否精确包含带 (max-width: 600px) 断点与对应窄版 SVG 路径的 <source> 标签
-function hasResponsiveSource(pictureBlock, narrowSvgName) {
-  if (!pictureBlock) return false;
-  const escapedName = narrowSvgName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const mediaRe = /\bmedia\s*=\s*["']\(\s*max-width\s*:\s*600px\s*\)["']/i;
-  const srcsetRe = new RegExp(`\\bsrcset\\s*=\\s*["']\\.\\/assets\\/${escapedName}["']`, 'i');
-  return [...pictureBlock.matchAll(/<source\b[^>]*>/gi)].some((m) => mediaRe.test(m[0]) && srcsetRe.test(m[0]));
+const PNG_SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+// 逐块核验本地候选星核头像 PNG 的二进制签名、IHDR 512×512 8-bit RGB 规格、各块 CRC32、IDAT 与末尾 IEND 完整性
+async function verifyAvatarPng(avatarPath, errors) {
+  if (!existsSync(avatarPath)) {
+    errors.push('preview/avatar-candidate.png: 缺少本地候选星核头像产物');
+    return '候选头像缺失';
+  }
+  const buf = await readFile(avatarPath);
+  if (buf.length === 0) {
+    errors.push('preview/avatar-candidate.png: 文件为空');
+    return '候选头像为空';
+  }
+  if (buf.length > MAX_AVATAR_BYTES) {
+    errors.push(
+      `preview/avatar-candidate.png: 体积 ${(buf.length / 1024).toFixed(1)} KB (${buf.length} B) 超过上限 ${MAX_AVATAR_BYTES / 1024} KB`
+    );
+  }
+  if (buf.length < 33 || !buf.subarray(0, 8).equals(PNG_SIG)) {
+    errors.push('preview/avatar-candidate.png: 缺少合法的 8 字节 PNG 签名头');
+    return '候选头像签名损坏';
+  }
+
+  let offset = 8;
+  let chunkIndex = 0;
+  let hasIdat = false;
+  let sawIend = false;
+
+  while (offset < buf.length) {
+    if (offset + 12 > buf.length) {
+      errors.push('preview/avatar-candidate.png: PNG 数据块结构截断不完整');
+      break;
+    }
+    const len = buf.readUInt32BE(offset);
+    const type = buf.subarray(offset + 4, offset + 8).toString('ascii');
+    const dataStart = offset + 8;
+    const dataEnd = dataStart + len;
+    if (dataEnd + 4 > buf.length) {
+      errors.push(`preview/avatar-candidate.png: ${type} 数据块长度越界`);
+      break;
+    }
+    const expectedCrc = buf.readUInt32BE(dataEnd);
+    const actualCrc = crc32(buf.subarray(offset + 4, dataEnd));
+    if (actualCrc !== expectedCrc) {
+      errors.push(`preview/avatar-candidate.png: ${type} 数据块 CRC32 校验不匹配`);
+    }
+    if (chunkIndex === 0) {
+      if (type !== 'IHDR' || len !== 13) {
+        errors.push('preview/avatar-candidate.png: 首个数据块必须为 13 字节 IHDR');
+      } else {
+        const w = buf.readUInt32BE(dataStart);
+        const h = buf.readUInt32BE(dataStart + 4);
+        const bitDepth = buf[dataStart + 8];
+        const colorType = buf[dataStart + 9];
+        if (w !== 512 || h !== 512) {
+          errors.push(`preview/avatar-candidate.png: IHDR 尺寸 ${w}×${h} 不符合规定规格 512×512`);
+        }
+        if (bitDepth !== 8 || colorType !== 2) {
+          errors.push(
+            `preview/avatar-candidate.png: IHDR 色深/颜色类型 (${bitDepth}/${colorType}) 须为 8-bit Truecolor RGB (8/2)`
+          );
+        }
+      }
+    } else if (type === 'IDAT' && len > 0) {
+      hasIdat = true;
+    } else if (type === 'IEND') {
+      sawIend = true;
+      if (len !== 0 || dataEnd + 4 !== buf.length) {
+        errors.push('preview/avatar-candidate.png: IEND 块长度须为 0 且严格位于文件末尾');
+      }
+    }
+    offset = dataEnd + 4;
+    chunkIndex++;
+  }
+
+  if (!hasIdat) {
+    errors.push('preview/avatar-candidate.png: 缺少有效的 IDAT 像素数据块');
+  }
+  if (!sawIend) {
+    errors.push('preview/avatar-candidate.png: 缺少末尾 IEND 结束块');
+  }
+  return `候选头像 preview/avatar-candidate.png (512×512, ${(buf.length / 1024).toFixed(2)} KB)`;
 }
 
 export async function verifyProject(rootUrl = ROOT) {
   const configPath = new URL('data/config.json', rootUrl);
   const assetsDir = new URL('assets/', rootUrl);
   const readmePath = new URL('README.md', rootUrl);
+  const avatarPath = new URL('preview/avatar-candidate.png', rootUrl);
   const errors = [];
 
   if (!existsSync(configPath)) {
@@ -1081,16 +1232,26 @@ export async function verifyProject(rootUrl = ROOT) {
     throw new Error('README.md 不存在，请先运行渲染脚本');
   }
 
-  const cfg = JSON.parse(await readFile(configPath, 'utf8'));
+  const rawConfig = await readFile(configPath, 'utf8');
+  if (!hasPureCrlf(rawConfig)) {
+    errors.push('data/config.json: 未保持纯 CRLF 换行符约定');
+  }
+  const cfg = JSON.parse(rawConfig);
 
-  // 作品舱类型与硬上限保护：非数组直接阻断，超过 6 项提示精简以保极简画廊节奏
-  if (cfg.labs?.items !== undefined && !Array.isArray(cfg.labs.items)) {
-    errors.push('data/config.json: labs.items 存在但不是数组，请修正配置结构');
-  } else if (Array.isArray(cfg.labs?.items) && cfg.labs.items.length > MAX_LAB_ITEMS) {
-    errors.push(`data/config.json: labs.items 共 ${cfg.labs.items.length} 项，超过极简版面上限 ${MAX_LAB_ITEMS} 项，请精简`);
+  // 拦截已废弃的旧 Bento 配置段，并核验 v3 全部必需色板键（含新增 accentWarm）均为合法 6 位十六进制色值
+  for (const deprecatedKey of ['perspective', 'labs']) {
+    if (deprecatedKey in cfg) {
+      errors.push(`data/config.json: 残留已废弃的 v2 Bento 配置字段「${deprecatedKey}」，请移除`);
+    }
+  }
+  for (const pKey of REQUIRED_PALETTE_KEYS) {
+    const val = cfg.palette?.[pKey];
+    if (typeof val !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(val)) {
+      errors.push(`data/config.json: palette.${pKey} (${val ?? '缺失'}) 须为合法的 #RRGGBB 十六进制色值`);
+    }
   }
 
-  // 严控 assets/ 纯净度：拦截混入的非 .svg 文件、多余子目录与特殊条目（如符号链接），再对全部 .svg 执行全量校验
+  // 严控 assets/ 纯净度：拦截子目录、特殊条目、非 .svg 文件及不在 REQUIRED_SVGS 白名单内的任何多余 SVG
   const assetEntries = await readdir(assetsDir, { withFileTypes: true });
   const assetSubDirs = assetEntries.filter((e) => e.isDirectory()).map((e) => e.name);
   if (assetSubDirs.length > 0) {
@@ -1110,14 +1271,25 @@ export async function verifyProject(rootUrl = ROOT) {
       errors.push(`缺少必需产物文件: assets/${required}`);
     }
   }
+  const unexpectedSvgs = files.filter((f) => !REQUIRED_SVGS.includes(f));
+  if (unexpectedSvgs.length > 0) {
+    errors.push(`assets/ 检测到未授权的残留 SVG 文件: ${unexpectedSvgs.join(', ')}（v3 仅允许 4 张 hero-*.svg）`);
+  }
 
   for (const fileName of files) {
     const fileErrors = await verifySvgFile(new URL(fileName, assetsDir), fileName, cfg);
     errors.push(...fileErrors);
   }
 
-  // 核验 README.md 双画幅 <picture> 响应式断点、全文件对齐及顶部 Hero 跳转门户超链接（剥离 HTML 注释防旧标签干扰）
-  const readme = (await readFile(readmePath, 'utf8')).replace(/<!--[\s\S]*?-->/g, '');
+  // 核验本地候选星核头像 PNG 结构与规格
+  const avatarSummary = await verifyAvatarPng(avatarPath, errors);
+
+  // 核验 README.md 单幅四态 <picture> 严格顺序（先窄后宽）、兜底 <img> 黑曜石宽版及 portalUrl 超链接
+  const rawReadme = await readFile(readmePath, 'utf8');
+  if (!hasPureCrlf(rawReadme)) {
+    errors.push('README.md: 未保持纯 CRLF 换行符约定');
+  }
+  const readme = rawReadme.replace(/<!--[\s\S]*?-->/g, '');
   const refs = [...readme.matchAll(/assets\/([a-zA-Z0-9._-]+\.svg)/g)].map((m) => m[1]);
   if (refs.length === 0) {
     errors.push('README.md 未引用任何 assets/*.svg 文件');
@@ -1128,46 +1300,71 @@ export async function verifyProject(rootUrl = ROOT) {
     }
   }
   for (const ref of refs) {
-    if (!files.includes(ref)) {
-      errors.push(`README.md 引用了不存在的文件: assets/${ref}`);
+    if (!REQUIRED_SVGS.includes(ref) || !files.includes(ref)) {
+      errors.push(`README.md 引用了非正式或不存在的产物文件: assets/${ref}`);
     }
   }
-  // 按结构严格核验 README.md：两幅 <picture> 必须各自携带精确 <source media="(max-width: 600px)" srcset="./assets/*-narrow.svg">，
-  // 且 <a href="portalUrl"> 必须准确包裹上幅 Hero 而不误包下幅 Bento（见 docs/decisions.md D5）
-  const pictureBlocks = [...readme.matchAll(/<picture\b[^>]*>[\s\S]*?<\/picture>/gi)].map((m) => m[0]);
-  const heroPicture = pictureBlocks.find((b) => b.includes('hero-wide.svg') && b.includes('hero-narrow.svg'));
-  const bentoPicture = pictureBlocks.find((b) => b.includes('bento-wide.svg') && b.includes('bento-narrow.svg'));
 
-  if (!hasResponsiveSource(heroPicture, 'hero-narrow.svg')) {
-    errors.push('README.md 缺少含 <source media="(max-width: 600px)" srcset="./assets/hero-narrow.svg"> 的 Hero <picture> 结构');
+  const pictureBlocks = [...readme.matchAll(/<picture\b[^>]*>[\s\S]*?<\/picture>/gi)].map((m) => m[0]);
+  if (pictureBlocks.length !== 1) {
+    errors.push(`README.md 必须且只能包含 1 个 <picture> 主视觉块，当前检测到 ${pictureBlocks.length} 个`);
   }
-  if (!hasResponsiveSource(bentoPicture, 'bento-narrow.svg')) {
-    errors.push('README.md 缺少含 <source media="(max-width: 600px)" srcset="./assets/bento-narrow.svg"> 的 Bento <picture> 结构');
+  const heroPicture = pictureBlocks[0] ?? '';
+  const requiredSources = [
+    ['(prefers-color-scheme: light) and (max-width: 600px)', 'hero-light-narrow.svg'],
+    ['(prefers-color-scheme: dark) and (max-width: 600px)', 'hero-dark-narrow.svg'],
+    ['(prefers-color-scheme: light)', 'hero-light-wide.svg'],
+    ['(prefers-color-scheme: dark)', 'hero-dark-wide.svg'],
+  ];
+  const sourceTags = [...heroPicture.matchAll(/<source\b[^>]*>/gi)].map((m) => m[0]);
+  const hasExactOrderedSources =
+    sourceTags.length === requiredSources.length &&
+    requiredSources.every(
+      ([media, file], idx) =>
+        sourceTags[idx].includes(`media="${media}"`) && sourceTags[idx].includes(`srcset="./assets/${file}"`)
+    );
+  if (!hasExactOrderedSources) {
+    errors.push('README.md 的 <picture> 必须按“先窄屏复合条件、后宽版单条件”严格顺序声明四路 <source media="...">');
+  }
+
+  const imgMatch = heroPicture.match(/<img\b([^>]*)>/i);
+  if (!imgMatch) {
+    errors.push('README.md 的 <picture> 缺少末尾兜底 <img> 标签');
+  } else {
+    const imgAttrs = imgMatch[1];
+    if (!/\bsrc\s*=\s*["']\.\/assets\/hero-light-wide\.svg["']/.test(imgAttrs)) {
+      errors.push('README.md 兜底 <img> 的 src 必须指向自带黑曜石衬底的 ./assets/hero-light-wide.svg');
+    }
+    if (!/\bwidth\s*=\s*["']100%["']/.test(imgAttrs)) {
+      errors.push('README.md 兜底 <img> 缺少 width="100%" 自适应宽度属性');
+    }
+    const altMatch = imgAttrs.match(/\balt\s*=\s*"([^"]*)"/i);
+    const altText = altMatch ? unescapeXml(altMatch[1]) : '';
+    if (!altText.includes(cfg.username) || !altText.includes(cfg.hero.slogan.line1)) {
+      errors.push('README.md 兜底 <img> 缺少包含署名与格言的 alt 无障碍文本');
+    }
   }
 
   const expectedHref = cfg.portalUrl ? escapeXmlAttr(cfg.portalUrl) : '';
   const anchorBlocks = [...readme.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi)];
+  if (anchorBlocks.length !== 1) {
+    errors.push(`README.md 必须且只能包含 1 个外层跳转 <a> 超链接，当前检测到 ${anchorBlocks.length} 个`);
+  }
   const heroAnchor = anchorBlocks.find(
-    (m) => m[1] === expectedHref && m[2].includes('hero-wide.svg') && m[2].includes('hero-narrow.svg')
+    (m) => m[1] === expectedHref && REQUIRED_SVGS.every((name) => m[2].includes(name))
   );
   if (!expectedHref || !heroAnchor) {
     errors.push(`README.md 缺少包裹 Hero <picture> 且指向 portalUrl (${cfg.portalUrl || '未配置'}) 的 <a> 超链接`);
-  }
-  const bentoWrappedInAnchor = anchorBlocks.some(
-    (m) => m[2].includes('bento-wide.svg') || m[2].includes('bento-narrow.svg')
-  );
-  if (bentoWrappedInAnchor) {
-    errors.push('README.md 违规将 Bento 画幅包裹在 <a> 超链接内（按 D5 约定仅 Hero 包裹门户链接）');
   }
 
   // 校验 site/ 全屏交互门户与 preview/index.html 双模预览工作台
   const siteSummary = await verifySiteAndPreview(rootUrl, cfg, errors);
 
-  return { errors, files, siteSummary, assetsDir };
+  return { errors, files, avatarSummary, siteSummary, assetsDir };
 }
 
 async function main() {
-  const { errors, files, siteSummary, assetsDir } = await verifyProject(ROOT);
+  const { errors, files, avatarSummary, siteSummary, assetsDir } = await verifyProject(ROOT);
 
   if (errors.length > 0) {
     console.error('校验失败：');
@@ -1175,9 +1372,9 @@ async function main() {
     process.exit(1);
   }
 
-  // 打印 Hero 双端颗粒密度与 site/ 体积摘要，供构建验收直观核对
+  // 打印 Hero 四态颗粒密度、候选头像与 site/ 体积摘要，供构建验收直观核对
   const heroSummaries = [];
-  for (const heroName of ['hero-wide.svg', 'hero-narrow.svg']) {
+  for (const heroName of REQUIRED_SVGS) {
     const heroContent = await readFile(new URL(heroName, assetsDir), 'utf8');
     const stats = inspectSphereParticles(heroContent);
     if (stats) {
@@ -1186,7 +1383,7 @@ async function main() {
   }
 
   console.log(
-    `校验通过：共检查 ${files.length} 个 SVG 文件（${heroSummaries.join('；')}）及 ${siteSummary}，安全/体积/转曲/双端配置全部合规。`
+    `校验通过：共检查 ${files.length} 个 SVG 文件（${heroSummaries.join('；')}）、${avatarSummary} 及 ${siteSummary}，安全/体积/转曲/双端配置全部合规。`
   );
 }
 

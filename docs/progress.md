@@ -29,13 +29,13 @@
 - **v3 启动背景（2026-12-22）**：针对线上 Bento 下幅挤压原生 `Pinned` 首屏及 Hero 灰框黑底割裂感，Warren 看样拍板启动 v3 无框深空精装（一图到底四态 Hero + 全画幅天体场 + 离线候选头像，`site/sphere.js` 与粒子球核心不动）。
 
 ## 4. 交接段（供新对话或下一阶段直接接手）
-- **当前目标**：2026-12-23 按 Warren 指令暂停任务、终止全部子代理并完成本地安全存档；待 Warren 指示恢复后，继续收尾 Phase 2 最后一步代码审查与 Phase 3。
+- **当前目标**：新对话接手后，按「完整档 + 单端分权」连续收尾 v3 Phase 2 最后一步（零背景只读代码审查闭环）与 Phase 3（完整档零背景接手测试 + 交付标准化只读最终审查提示词），完成后停在 Phase 4 等待 Warren 本地手测验收。
 - **已验证成果**：
-  1. **Phase 1 已全部完成并提交（`cea2f61`）**：分支已重命名为 `feature/v3-celestial-hero`，完成五份完整档治理文档同步与零背景独立方案审查（会话 `8f52cd0d`，11 项审查收口点已全部在 Phase 2 落实）。
-  2. **Phase 2 代码收口与构建硬校验已完成并存档（`74b7426`）**：已清理 `data/config.json`、`scripts/render.mjs`、`scripts/verify.mjs`、`preview/index.html` 中全部 `bento/crest/pulsar` 与孤儿函数死代码，补齐 `scripts/build.ps1` 产物打印、四态 `<picture>` 顺序与 `hero-light-wide.svg` 兜底、天体场减少动画全覆盖及候选头像 PNG CRC32/IHDR/IEND 校验；重启后复跑 `pwsh -File scripts/build.ps1` 确认无文件损坏并输出 `BUILD_EXIT_CODE=0`（`site/` 零改动）。
-- **未完成项（恢复推进时按序执行）**：
-  1. **Phase 2 收尾**：启动 1 个全新零背景只读子代理对 `cea2f61..74b7426` 代码改动做阶段独立审查，闭环审查意见后复跑 `pwsh -File scripts/build.ps1` 并将 Phase 2 标为 `已自测`；
-  2. **Phase 3**：启动 1 个全新零背景只读子代理（仅给仓库根目录）做完整档“接手测试”，补齐任何文档盲区，交付标准化只读“最终审查提示词”；
-  3. **Phase 4**：交 Warren 双击 `preview/index.html` 按 `docs/acceptance.md` 亲手实测验收。
-- **现场状态**：当前分支 `feature/v3-celestial-hero`（`main` 与 `origin/main` 仍为 `8928612` 未触碰，零 `git push`），工作区干净无未提交散落文件，全部子代理已终止（0 活跃子代理、0 后台任务）。
-- **Warren 已授权范围与红线**：当前处于暂停待命态，等 Warren 指令再恢复执行；未经 Warren 亲手实测严禁标 `已实测通过`；未经当次另行授权严禁改动/合并 `main`、严禁 `git push`、严禁新装依赖包或替换线上头像。
+  1. **Phase 1 已完成并提交（`cea2f61`）**：分支重命名为 `feature/v3-celestial-hero`，完成五份完整档治理文档同步与零背景独立方案审查（会话 `8f52cd0d`，查出的 11 项代码收口点已全部在 Phase 2 落实）。
+  2. **Phase 2 代码收口与构建硬校验已完成并提交（`74b7426`）**：已清理 `data/config.json`、`scripts/render.mjs`、`scripts/verify.mjs`、`preview/index.html` 中全部 `bento/crest/pulsar` 与孤儿函数死代码，补齐 `scripts/build.ps1` 产物打印、四态 `<picture>` 顺序与 `hero-light-wide.svg` 兜底、天体场减少动画全覆盖及候选头像 PNG CRC32/IHDR/IEND 校验；复跑 `pwsh -File scripts/build.ps1` 输出 `BUILD_EXIT_CODE=0` 且 6 组负例拦截自测全过（`site/` 零改动）。
+- **未完成项（新对话按序执行）**：
+  1. **Phase 2 收尾**：开 1 个全新零背景只读子代理审查 `cea2f61..74b7426` 代码与产物改动；若有合理缺陷则修复并复跑 `pwsh -File scripts/build.ps1`（`BUILD_EXIT_CODE=0`），将 Phase 2 状态更新为 `已自测`；
+  2. **Phase 3**：开 1 个全新零背景只读子代理（仅给仓库根目录路径）执行完整档“接手测试”，补齐查出的文档缺口，生成标准化只读“最终审查提示词”并刷新本交接段；
+  3. **Phase 4（停在此处等 Warren）**：请 Warren 双击 `preview/index.html` 对照 `docs/acceptance.md` 逐项手测确认。
+- **现场状态**：当前分支 `feature/v3-celestial-hero`（v3 起点基线 `d5c430c`，Phase 1 文档提交 `cea2f61`，Phase 2 代码提交 `74b7426`；`main` 与 `origin/main` 仍为 `8928612` 未触碰，零 `git push`）；工作区干净无未提交改动，0 活跃子代理、0 后台任务。
+- **Warren 已授权范围与红线**：授权新对话直接推进 Phase 2 剩余审查闭环至 Phase 3 交付；未经 Warren 亲手实测不得将任何验收项标为 `已实测通过`；未经当次另行授权不得改动/合并 `main`、不得执行 `git push`、不得新装依赖包或替换线上头像。

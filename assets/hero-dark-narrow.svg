@@ -61,11 +61,6 @@
       <stop offset="44%" stop-color="#a8cbff" stop-opacity="0.22"/>
       <stop offset="100%" stop-color="#a8cbff" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="ivoryHalo" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#f8e2c4" stop-opacity="0.65"/>
-      <stop offset="45%" stop-color="#f5d0a9" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#f5d0a9" stop-opacity="0"/>
-    </radialGradient>
   
     <path id="g0" d="M54.2 0L8.1 0L8.1-72.8L53.9-72.8L53.9-63.2L19.2-63.2L19.2-41.5L51.4-41.5L51.4-32L19.2-32L19.2-9.6L54.2-9.6"/>
     <path id="g1" d="M19.7-54.6L30.6-54.6L30.6-45.8L19.7-45.8L19.7-14.7Q19.7-11.5 21.1-9.9Q22.5-8.4 25.6-8.4Q26.5-8.4 27.8-8.6Q29.2-8.8 30.2-9L32.1-0.4Q30.4 0.2 28.4 0.5Q26.5 0.7 24.6 0.7Q17.1 0.7 13-3.1Q8.9-6.9 8.9-13.9L8.9-45.8L1-45.8L1-54.6L8.9-54.6L8.9-67.6L19.7-67.6"/>

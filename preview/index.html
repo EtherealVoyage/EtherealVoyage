@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EtherealVoyage · v3 无框深空双模预览工作台</title>
   <style>
-    /* 精确复刻 GitHub 官方深色 (#0d1117) 与浅色 (#ffffff) 主页页面底色，用于实测固定纯黑画幅在真实双背景下的边界与体量占比 */
+    /* 精确复刻 GitHub 官方深色 (#0d1117) 与浅色 (#ffffff) 主页页面底色，用于实测深色无框融底画幅与浅色黑曜石画幅在真实双背景下的边界与体量占比 */
     :root {
       --page-bg: #0d1117;
       --panel-bg: #161b22;
@@ -231,10 +231,10 @@
       color: var(--muted);
     }
 
-    /* 参照真实 GitHub 桌面端左右分栏比例：左栏 260px 头像资料区 + 24px 间距 + 右栏 940px README 容器（内含 1:1 原生 900px 画幅） */
+    /* 参照真实 GitHub 桌面端左右分栏比例：左栏 260px 头像资料区 + 24px 间距 + 右栏 942px README 容器（扣除左右各 1px 边框与 20px 内边距后恰为 900px） */
     .gh-grid {
       display: grid;
-      grid-template-columns: 260px minmax(0, 940px);
+      grid-template-columns: 260px minmax(0, 942px);
       gap: 24px;
       align-items: start;
       justify-content: center;
@@ -333,7 +333,7 @@
       min-width: 0;
     }
 
-    /* 右侧同名仓库特殊 README 容器：内边距 20px 时内容区恰为 900px，保证桌面宽版 SVG 1:1 零拉伸锐利呈现 */
+    /* 右侧同名仓库特殊 README 容器：border-box 下左右各 1px 边框 + 20px 内边距（配右栏 942px），内容区恰为 900px，保证桌面宽版 SVG 1:1 零拉伸锐利呈现 */
     .gh-readme-box {
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -452,7 +452,7 @@
       color: var(--muted);
     }
 
-    /* 16px 纵向间距与真实 GitHub Markdown 两个相邻 <p> 段落渲染间距一致 */
+    /* 保留最大 900px 主视觉容器宽度与纵向基础排版间距 */
     .stage {
       width: 100%;
       max-width: 900px;

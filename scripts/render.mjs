@@ -280,7 +280,7 @@ function packDots(points) {
  * 核心几何与防踩坑约束（见 docs/decisions.md D2 及第 2 节历史禁令）：
  * 1. 正交倾斜球面投影：将三维球壳按自转轴高度切分为纬度环，环内点在局部水平面 (x, z) 内做 360° 匀速圆周旋转，
  *    外层以 scale(1, sin22°) 压扁为屏幕椭圆。前半球与后半球颗粒自然反向滑行产生真实三维视差，且旋转不改变到球心距离，所有颗粒永不出界；
- * 2. 避开多关键帧直线插值与烘焙静态明暗：仅使用单段 linear 360° 连续旋转，立体受光体积感由顶层纯黑透明度径向遮罩 #sphereShade 实时调制；
+ * 2. 避开多关键帧直线插值与烘焙静态明暗：仅使用单段 linear 360° 连续旋转，立体受光体积感由顶层纯黑透明度径向遮罩 #sphereShadeMask 实时调制；
  * 3. 非均匀缩放（scaleY = 0.3746 * scaleX）会把普通描边压扁，颗粒路径必须声明 vector-effect: non-scaling-stroke，使 h0 圆头线帽在屏幕空间保持正圆。
  */
 function buildParticleSphere(narrow) {
@@ -766,6 +766,15 @@ function buildCelestialField(narrow, sphere, palette) {
     }
   `;
 
+  const needsIvoryHalo = orbits.some((orb) => orb.starColor === ivory);
+  const ivoryHaloDef = needsIvoryHalo
+    ? `
+    <radialGradient id="ivoryHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="${ivory}" stop-opacity="0.65"/>
+      <stop offset="45%" stop-color="${gold}" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="${gold}" stop-opacity="0"/>
+    </radialGradient>`
+    : '';
   const defs = `
     <radialGradient id="goldHalo" cx="50%" cy="50%" r="50%">
       <stop offset="0%" stop-color="${gold}" stop-opacity="0.72"/>
@@ -776,12 +785,7 @@ function buildCelestialField(narrow, sphere, palette) {
       <stop offset="0%" stop-color="${bright}" stop-opacity="0.72"/>
       <stop offset="44%" stop-color="${ice}" stop-opacity="0.22"/>
       <stop offset="100%" stop-color="${ice}" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="ivoryHalo" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="${ivory}" stop-opacity="0.65"/>
-      <stop offset="45%" stop-color="${gold}" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="${gold}" stop-opacity="0"/>
-    </radialGradient>
+    </radialGradient>${ivoryHaloDef}
   `;
 
   const backMarkup = `

@@ -3,6 +3,7 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inflateSync } from 'node:zlib';
 import vm from 'node:vm';
 
 // 基于脚本自身 URL 逆推仓库根目录（前提：位于 scripts/ 下），避免从非根目录执行时定位偏差
@@ -65,6 +66,8 @@ const FORBIDDEN_PATTERNS = [
   { name: 'CSS image-set() 图像源引用', regex: /\bimage-set\s*\(/i },
   { name: 'CSS @import 外部样式/字体引入', regex: /@import\b/i },
   { name: 'CSS @font-face 外部/自定义字体声明', regex: /@font-face\b/i },
+  { name: '内联 data: 资源引用', regex: /\b(?:href|xlink:href|src)\s*=\s*(?:["']\s*)?data:|url\(\s*["']?\s*data:/i },
+  { name: '<image> 位图/外部图像嵌入标签', regex: /<image\b/i },
 ];
 
 // 反转义 XML 实体，避免配置中包含 &（如 "sphere & zero-server"）时与转义后的 <title>/aria-label 比对失败
@@ -387,6 +390,23 @@ function parseSphereCss(content, isWide = true) {
 
   const hasKeyframesSp = /@keyframes\s+sp\s*\{/i.test(styleText);
   const hasKeyframesSn = /@keyframes\s+sn\s*\{/i.test(styleText);
+  const requiredKeyframes = ['tw', 'kf_o1', 'kf_o2', ...(isWide ? ['kf_o3'] : [])];
+  const missingKeyframes = requiredKeyframes.filter((name) => !new RegExp(`@keyframes\\s+${name}\\s*\\{`, 'i').test(styleText));
+  const shortOrbitKeyframes = [];
+  for (const kfName of requiredKeyframes.filter((name) => name.startsWith('kf_o'))) {
+    const blocks = extractBraceBlocks(styleText, new RegExp(`@keyframes\\s+${kfName}\\s*\\{`, 'i'));
+    if (blocks.length === 0) continue;
+    const stopSet = new Set();
+    for (const selectorMatch of blocks[0].matchAll(/([0-9.,%\s]+)\{/g)) {
+      for (const pct of selectorMatch[1].matchAll(/(\d+(?:\.\d+)?)%/g)) {
+        stopSet.add(Number(pct[1]));
+      }
+    }
+    // D10 约定椭圆巡航至少 24 步采样（防退化为 4 帧 linear 菱形折角）
+    if (stopSet.size < 24) {
+      shortOrbitKeyframes.push(`${kfName}(${stopSet.size})`);
+    }
+  }
   const reduceBlocks = extractBraceBlocks(styleText, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{/i);
 
   // 校验减少动画媒体查询块内确已把 animation-play-state: paused 绑定到整张 SVG 的全部动画选择器（球体自转 + 星野呼吸 + 椭圆巡航）
@@ -410,6 +430,8 @@ function parseSphereCss(content, isWide = true) {
     unpausedSelectors,
     hasKeyframesSp,
     hasKeyframesSn,
+    missingKeyframes,
+    shortOrbitKeyframes,
     hasReduceBlock: reduceBlocks.length > 0,
     hasReducePaused: unpausedSelectors.length === 0,
     halfStrokes,
@@ -460,10 +482,11 @@ function inspectSphereParticles(content, budget = null) {
 
   const strictDotPath = /^M-?\d+(?: \d+|-\d+)h0(?:m-?\d+(?: \d+|-\d+)h0)*$/;
   const cmdRegex = /([Mm])(-?\d+)(?: (-?\d+)|(-\d+))h0/g;
-  const stack = [{ cx: null, cy: null, sx: 1, sy: 1, ty: 0 }];
+  const stack = [{ cx: null, cy: null, sx: 1, sy: 1, ty: 0, invalidTransform: false }];
   let dotCount = 0;
   let pathCount = 0;
   let invalidPaths = 0;
+  let invalidTransforms = 0;
   let outOfBoundsCount = 0;
   let maxOuterDist = 0;
 
@@ -481,23 +504,47 @@ function inspectSphereParticles(content, budget = null) {
       const tfMatch = tag.match(/\btransform="([^"]*)"/i);
       if (tfMatch) {
         const tf = tfMatch[1];
-        const trMatch = tf.match(/translate\(\s*([+-]?[0-9.]+)\s+([+-]?[0-9.]+)\s*\)/i);
-        if (trMatch) {
+        // 仅允许锚点层使用 translate(cx cy) + 可选单参数 rotate(deg) + scale(sx [sy])，
+        // 以及子纬度环使用垂直偏移 translate(0 ty)；其余函式（如 matrix/skew/三参 rotate）或逗号写法一律视为非法
+        let remaining = tf;
+        const enteredAnchorThisTag = top.cx === null;
+        const trRe = /translate\(\s*([+-]?[0-9.]+)\s+([+-]?[0-9.]+)\s*\)/gi;
+        let trCount = 0;
+        for (const trMatch of tf.matchAll(trRe)) {
+          trCount++;
           const tx = Number(trMatch[1]);
           const ty = Number(trMatch[2]);
           if (next.cx === null) {
             next.cx = tx;
             next.cy = ty;
           } else {
+            if (Math.abs(tx) > 1e-6) {
+              next.invalidTransform = true;
+              invalidTransforms++;
+            }
             next.ty += ty;
           }
         }
-        const scMatch = tf.match(/scale\(\s*([+-]?[0-9.]+)(?:\s+([+-]?[0-9.]+))?\s*\)/i);
-        if (scMatch) {
+        if (trCount > 1) {
+          next.invalidTransform = true;
+          invalidTransforms++;
+        }
+        remaining = remaining.replace(trRe, '');
+        if (enteredAnchorThisTag) {
+          const rotRe = /rotate\(\s*[+-]?[0-9.]+\s*\)/gi;
+          remaining = remaining.replace(rotRe, '');
+        }
+        const scRe = /scale\(\s*([+-]?[0-9.]+)(?:\s+([+-]?[0-9.]+))?\s*\)/gi;
+        for (const scMatch of tf.matchAll(scRe)) {
           const sx = Number(scMatch[1]);
           const sy = scMatch[2] !== undefined ? Number(scMatch[2]) : sx;
           next.sx *= sx;
           next.sy *= sy;
+        }
+        remaining = remaining.replace(scRe, '');
+        if (remaining.trim().length > 0) {
+          next.invalidTransform = true;
+          invalidTransforms++;
         }
       }
       if (!tag.endsWith('/>')) stack.push(next);
@@ -533,7 +580,7 @@ function inspectSphereParticles(content, budget = null) {
       dotCount++;
 
       if (budget) {
-        if (!validAnchor) {
+        if (!validAnchor || frame.invalidTransform) {
           outOfBoundsCount++;
           continue;
         }
@@ -541,13 +588,15 @@ function inspectSphereParticles(content, budget = null) {
         const a = (frame.sy * frame.sy - frame.sx * frame.sx) * r * r;
         const b = 2 * frame.sy * frame.sy * r * frame.ty;
         const c = frame.sx * frame.sx * r * r + frame.sy * frame.sy * frame.ty * frame.ty;
-        const sOpt =
-          Math.abs(a) <= 1e-12
-            ? frame.ty >= 0
-              ? 1
-              : -1
-            : Math.max(-1, Math.min(1, -b / (2 * a)));
-        const maxCenter = Math.sqrt(Math.max(0, a * sOpt * sOpt + b * sOpt + c));
+        // 仅当 a < 0（开口向下）时内部顶点可能为最大值；a >= 0（线性或开口向上）最大值必在端点 s = ±1
+        const maxDistSq =
+          a < -1e-12
+            ? (() => {
+                const sOpt = Math.max(-1, Math.min(1, -b / (2 * a)));
+                return a * sOpt * sOpt + b * sOpt + c;
+              })()
+            : Math.max(a + b + c, a - b + c);
+        const maxCenter = Math.sqrt(Math.max(0, maxDistSq));
         const outer = maxCenter + halfStroke;
         if (outer > maxOuterDist) maxOuterDist = outer;
         if (outer > budget.radius) outOfBoundsCount++;
@@ -558,7 +607,7 @@ function inspectSphereParticles(content, budget = null) {
   const allPathTags = (block.match(/<path\b/gi) || []).length;
   if (pathCount !== allPathTags) invalidPaths += Math.abs(allPathTags - pathCount);
   const legacyCircles = (block.match(/<circle\b/g) || []).length;
-  return { dotCount, pathCount, invalidPaths, outOfBoundsCount, maxOuterDist, legacyCircles };
+  return { dotCount, pathCount, invalidPaths, invalidTransforms, outOfBoundsCount, maxOuterDist, legacyCircles };
 }
 
 function verifySvgDimensions(content, fileName, cfg, errors) {
@@ -604,12 +653,14 @@ async function verifySvgFile(filePath, fileName, cfg) {
   }
 
   // 缺少 xmlns 会导致浏览器与 GitHub <img> 拒绝渲染；缺少 viewBox 则无法响应 README width="100%" 自适应缩放
-  if (!content.trim().startsWith('<svg ') || !content.trim().endsWith('</svg>')) {
+  const rootTagMatch = content.trim().match(/^<svg\b([^>]*)>/i);
+  if (!rootTagMatch || !content.trim().endsWith('</svg>')) {
     errors.push(`${fileName}: 缺少合法的 <svg>...</svg> 根结构`);
   }
+  const rootAttrs = rootTagMatch ? rootTagMatch[1] : '';
   for (const attr of ['xmlns="http://www.w3.org/2000/svg"', 'viewBox=', 'width=', 'height=', 'role="img"', 'aria-label=']) {
-    if (!content.includes(attr)) {
-      errors.push(`${fileName}: 缺少必要属性 ${attr}`);
+    if (!rootAttrs.includes(attr)) {
+      errors.push(`${fileName}: 根 <svg> 标签缺少必要属性 ${attr}`);
     }
   }
   verifySvgDimensions(content, fileName, cfg, errors);
@@ -684,38 +735,68 @@ async function verifySvgFile(filePath, fileName, cfg) {
     if (!sphereCss.hasKeyframesSp || !sphereCss.hasKeyframesSn) {
       errors.push(`${fileName}: <style> 缺少 @keyframes sp 或 @keyframes sn 自转关键帧定义`);
     }
+    if (sphereCss.missingKeyframes.length > 0) {
+      errors.push(`${fileName}: <style> 缺少天体场关键帧定义: ${sphereCss.missingKeyframes.join(', ')}`);
+    }
+    if (sphereCss.shortOrbitKeyframes.length > 0) {
+      errors.push(`${fileName}: 椭圆巡航关键帧采样步数不足 24 步（防菱形折角）: ${sphereCss.shortOrbitKeyframes.join(', ')}`);
+    }
     for (const cls of ['d', 'b', 'e']) {
       if (!(sphereCss.halfStrokes[cls] > 0)) {
         errors.push(`${fileName}: #sphere-particles .${cls} 缺少有效的 stroke-width 声明`);
       }
     }
 
-    // 核验全画幅深空天体场前后遮挡分组与配置色板 accentWarm 消费
-    if (!/\bid="celestial-back"(?=[\s/>])/.test(content) || !/\bid="celestial-front"(?=[\s/>])/.test(content)) {
+    // 剥离注释后核验全画幅深空天体场前后遮挡顺序与配置色板 accentWarm 消费
+    const svgNoComments = content.replace(/<!--[\s\S]*?-->/g, '');
+    const backIdx = svgNoComments.search(/\bid="celestial-back"(?=[\s/>])/);
+    const sphereIdx = svgNoComments.search(/\bid="sphere-particles"(?=[\s/>])/);
+    const frontIdx = svgNoComments.search(/\bid="celestial-front"(?=[\s/>])/);
+    if (backIdx === -1 || frontIdx === -1) {
       errors.push(`${fileName}: 缺少 id="celestial-back" 或 id="celestial-front" 全画幅深空天体场分层容器`);
+    } else if (sphereIdx === -1 || !(backIdx < sphereIdx && sphereIdx < frontIdx)) {
+      errors.push(`${fileName}: 天体场与粒子球图层顺序错误，必须满足 celestial-back < sphere-particles < celestial-front`);
     }
     const expectedWarm = String(cfg.palette?.accentWarm ?? '').trim().toLowerCase();
-    if (!expectedWarm || !content.toLowerCase().includes(expectedWarm)) {
+    if (!expectedWarm || !svgNoComments.toLowerCase().includes(expectedWarm)) {
       errors.push(`${fileName}: 未检测到配置色板 palette.accentWarm (${expectedWarm || '未配置'}) 点缀色应用`);
     }
 
-    // 核验深浅双态衬底契约：深色版须具备边缘归零羽化遮罩且无外框描边矩形，浅色版须具备黑曜石圆角衬底与 #1e2533 内描边
+    // 核验深浅双态衬底契约：深色版须具备边缘归零羽化遮罩且真实被引用、无外框描边矩形，浅色版须具备黑曜石圆角衬底与 #1e2533 内描边
     if (fileName.startsWith('hero-dark-')) {
       for (const reqId of ['fieldFadeX', 'fieldFadeY', 'ambientSphere', 'ambientText']) {
-        if (!new RegExp(`\\bid="${reqId}"`).test(content)) {
+        if (!new RegExp(`\\bid="${reqId}"`).test(svgNoComments)) {
           errors.push(`${fileName}: 深色无框版缺少边缘羽化或径向暗场定义 id="${reqId}"`);
         }
       }
-      if (/\bid="heroBg"|\bid="heroClip"/.test(content) || /<rect\b[^>]*\bx="0\.5"\s+y="0\.5"/i.test(content)) {
+      for (const maskId of ['fieldFadeX', 'fieldFadeY']) {
+        if (!new RegExp(`\\bmask="url\\(#${maskId}\\)"`).test(svgNoComments)) {
+          errors.push(`${fileName}: 深色无框版未将羽化遮罩 mask="url(#${maskId})" 应用到内容层`);
+        }
+        const maskMatch = svgNoComments.match(new RegExp(`<mask\\b[^>]*\\bid="${maskId}"[^>]*>([\\s\\S]*?)</mask>`, 'i'));
+        const gradRef = maskMatch?.[1].match(/url\(#([a-zA-Z0-9_-]+)\)/)?.[1];
+        const gradMatch = gradRef
+          ? svgNoComments.match(new RegExp(`<linearGradient\\b[^>]*\\bid="${gradRef}"[^>]*>([\\s\\S]*?)</linearGradient>`, 'i'))
+          : null;
+        const stops = gradMatch ? [...gradMatch[1].matchAll(/<stop\b[^>]*>/gi)].map((m) => m[0]) : [];
+        const hasZeroStop = (tag) => {
+          const m = tag.match(/\bstop-opacity="([0-9.]+)"/i);
+          return m !== null && Number(m[1]) === 0;
+        };
+        if (stops.length < 2 || !hasZeroStop(stops[0]) || !hasZeroStop(stops[stops.length - 1])) {
+          errors.push(`${fileName}: 深色羽化遮罩 ${maskId} 的渐变首尾 stop-opacity 必须归零`);
+        }
+      }
+      if (/\bid="heroBg"|\bid="heroClip"/.test(svgNoComments) || /<rect\b[^>]*\bx="0\.5"\s+y="0\.5"/i.test(svgNoComments)) {
         errors.push(`${fileName}: 深色无框版禁止包含实心衬底 (#heroBg/#heroClip) 或外框描边矩形`);
       }
     } else if (fileName.startsWith('hero-light-')) {
       for (const reqId of ['heroBg', 'heroClip']) {
-        if (!new RegExp(`\\bid="${reqId}"`).test(content)) {
+        if (!new RegExp(`\\bid="${reqId}"`).test(svgNoComments)) {
           errors.push(`${fileName}: 浅色版缺少黑曜石圆角衬底定义 id="${reqId}"`);
         }
       }
-      if (!/<rect\b[^>]*\bx="0\.5"\s+y="0\.5"[^>]*\bstroke="#1e2533"/i.test(content)) {
+      if (!/<rect\b[^>]*\bx="0\.5"\s+y="0\.5"[^>]*\bstroke="#1e2533"/i.test(svgNoComments)) {
         errors.push(`${fileName}: 浅色版缺少 #1e2533 极细内描边圆角矩形`);
       }
     }
@@ -731,6 +812,9 @@ async function verifySvgFile(filePath, fileName, cfg) {
         }
         if (stats.invalidPaths > 0) {
           errors.push(`${fileName}: id="sphere-particles" 内存在 ${stats.invalidPaths} 条非法微粒路径语法`);
+        }
+        if (stats.invalidTransforms > 0) {
+          errors.push(`${fileName}: id="sphere-particles" 内存在 ${stats.invalidTransforms} 处非白名单或含水平偏移的 transform`);
         }
         if (stats.outOfBoundsCount > 0) {
           errors.push(`${fileName}: 检测到 ${stats.outOfBoundsCount} 颗微粒在旋转周期内越出半径 ${budget.radius}px（最大 ${stats.maxOuterDist.toFixed(3)}px）`);
@@ -1031,6 +1115,10 @@ async function verifySiteAndPreview(rootUrl, cfg, errors) {
       errors.push('preview/index.html: 未保持纯 CRLF 换行符约定');
     }
     const cleanPreview = rawPreview.replace(/<!--[\s\S]*?-->/g, '');
+    // 扫描脚本/样式禁区词时剥离各自注释，避免说明性中文注释误报
+    const previewNoCodeComments = cleanPreview
+      .replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_, open, body, close) => `${open}${stripCssComments(body)}${close}`)
+      .replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi, (_, open, body, close) => `${open}${stripCodeComments(body)}${close}`);
 
     for (const svg of REQUIRED_SVGS) {
       if (!cleanPreview.includes(`../assets/${svg}`)) {
@@ -1058,16 +1146,16 @@ async function verifySiteAndPreview(rootUrl, cfg, errors) {
       errors.push('preview/index.html: 禁止使用 <script type="module">');
     }
     if (
-      /\b(?:href|src)\s*=\s*(?:["']\s*)?(?:https?:|\/\/)/i.test(cleanPreview) ||
-      /url\(\s*["']?\s*(?:https?:|\/\/)/i.test(cleanPreview) ||
+      /\b(?:href|src|srcset)\s*=\s*(?:["']\s*)?(?:https?:|\/\/|data:)/i.test(cleanPreview) ||
+      /url\(\s*["']?\s*(?:https?:|\/\/|data:)/i.test(cleanPreview) ||
       /@import\b/i.test(cleanPreview)
     ) {
-      errors.push('preview/index.html: 检测到外部网络资源链接（本地预览工作台须保持 100% 离线自包含）');
+      errors.push('preview/index.html: 检测到外部网络资源或 data: 内联链接（本地预览工作台须保持 100% 离线自包含）');
     }
-    if (/\b(?:localStorage|sessionStorage|indexedDB|caches)\b|document\.cookie\b/i.test(cleanPreview)) {
-      errors.push('preview/index.html: 禁止使用 localStorage/sessionStorage/indexedDB/caches/Cookie');
+    if (/\b(?:localStorage|sessionStorage|indexedDB|caches)\b|document\.cookie\b|\bWebSocket\b/i.test(previewNoCodeComments)) {
+      errors.push('preview/index.html: 禁止使用 localStorage/sessionStorage/indexedDB/caches/Cookie/WebSocket');
     }
-    if (/\b(?:gtag|fbq|_hmt|umami|plausible)\s*\(|navigator\.sendBeacon\b|google-analytics/i.test(cleanPreview)) {
+    if (/\b(?:gtag|fbq|_hmt|umami|plausible)\s*\(|navigator\.sendBeacon\b|google-analytics/i.test(previewNoCodeComments)) {
       errors.push('preview/index.html: 检测到第三方统计或追踪代码');
     }
 
@@ -1158,6 +1246,7 @@ async function verifyAvatarPng(avatarPath, errors) {
   let chunkIndex = 0;
   let hasIdat = false;
   let sawIend = false;
+  const idatChunks = [];
 
   while (offset < buf.length) {
     if (offset + 12 > buf.length) {
@@ -1185,6 +1274,9 @@ async function verifyAvatarPng(avatarPath, errors) {
         const h = buf.readUInt32BE(dataStart + 4);
         const bitDepth = buf[dataStart + 8];
         const colorType = buf[dataStart + 9];
+        const compression = buf[dataStart + 10];
+        const filterMethod = buf[dataStart + 11];
+        const interlace = buf[dataStart + 12];
         if (w !== 512 || h !== 512) {
           errors.push(`preview/avatar-candidate.png: IHDR 尺寸 ${w}×${h} 不符合规定规格 512×512`);
         }
@@ -1193,9 +1285,15 @@ async function verifyAvatarPng(avatarPath, errors) {
             `preview/avatar-candidate.png: IHDR 色深/颜色类型 (${bitDepth}/${colorType}) 须为 8-bit Truecolor RGB (8/2)`
           );
         }
+        if (compression !== 0 || filterMethod !== 0 || interlace !== 0) {
+          errors.push(
+            `preview/avatar-candidate.png: IHDR 压缩/滤波/隔行方法 (${compression}/${filterMethod}/${interlace}) 须全为 0`
+          );
+        }
       }
     } else if (type === 'IDAT' && len > 0) {
       hasIdat = true;
+      idatChunks.push(buf.subarray(dataStart, dataEnd));
     } else if (type === 'IEND') {
       sawIend = true;
       if (len !== 0 || dataEnd + 4 !== buf.length) {
@@ -1208,6 +1306,16 @@ async function verifyAvatarPng(avatarPath, errors) {
 
   if (!hasIdat) {
     errors.push('preview/avatar-candidate.png: 缺少有效的 IDAT 像素数据块');
+  } else {
+    try {
+      const rawPixels = inflateSync(Buffer.concat(idatChunks));
+      const expectedBytes = 512 * (512 * 3 + 1);
+      if (rawPixels.length !== expectedBytes) {
+        errors.push(`preview/avatar-candidate.png: IDAT 解压像素长度 ${rawPixels.length} 字节，预期 ${expectedBytes} 字节`);
+      }
+    } catch (err) {
+      errors.push(`preview/avatar-candidate.png: IDAT zlib 解压失败: ${err.message}`);
+    }
   }
   if (!sawIend) {
     errors.push('preview/avatar-candidate.png: 缺少末尾 IEND 结束块');
@@ -1338,20 +1446,32 @@ export async function verifyProject(rootUrl = ROOT) {
     if (!/\bwidth\s*=\s*["']100%["']/.test(imgAttrs)) {
       errors.push('README.md 兜底 <img> 缺少 width="100%" 自适应宽度属性');
     }
-    const altMatch = imgAttrs.match(/\balt\s*=\s*"([^"]*)"/i);
-    const altText = altMatch ? unescapeXml(altMatch[1]) : '';
-    if (!altText.includes(cfg.username) || !altText.includes(cfg.hero.slogan.line1)) {
-      errors.push('README.md 兜底 <img> 缺少包含署名与格言的 alt 无障碍文本');
+    const altMatch = imgAttrs.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    const altText = altMatch ? unescapeXml(altMatch[1] ?? altMatch[2] ?? '') : '';
+    const expectedAltTokens = [
+      cfg.username,
+      cfg.hero.slogan.line1,
+      cfg.hero.slogan.line2Prefix,
+      cfg.hero.slogan.line2Accent,
+      cfg.hero.ctaLabel,
+    ];
+    const missingAlt = expectedAltTokens.filter((token) => !altText.includes(token));
+    if (missingAlt.length > 0) {
+      errors.push(`README.md 兜底 <img> 的 alt 无障碍文本缺少: ${missingAlt.join(', ')}`);
     }
+  }
+  const allImgTags = readme.match(/<img\b[^>]*>/gi) || [];
+  if (allImgTags.length !== 1 || /!\[[^\]]*\]\(/.test(readme)) {
+    errors.push(`README.md 只能包含唯一 1 张兜底 <img>（禁止额外 <img> 或 Markdown 图片语法），当前 <img> 数 ${allImgTags.length}`);
   }
 
   const expectedHref = cfg.portalUrl ? escapeXmlAttr(cfg.portalUrl) : '';
-  const anchorBlocks = [...readme.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi)];
+  const anchorBlocks = [...readme.matchAll(/<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi)];
   if (anchorBlocks.length !== 1) {
     errors.push(`README.md 必须且只能包含 1 个外层跳转 <a> 超链接，当前检测到 ${anchorBlocks.length} 个`);
   }
   const heroAnchor = anchorBlocks.find(
-    (m) => m[1] === expectedHref && REQUIRED_SVGS.every((name) => m[2].includes(name))
+    (m) => (m[1] ?? m[2]) === expectedHref && REQUIRED_SVGS.every((name) => m[3].includes(name))
   );
   if (!expectedHref || !heroAnchor) {
     errors.push(`README.md 缺少包裹 Hero <picture> 且指向 portalUrl (${cfg.portalUrl || '未配置'}) 的 <a> 超链接`);

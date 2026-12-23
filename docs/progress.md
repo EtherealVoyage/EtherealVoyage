@@ -7,7 +7,7 @@
 | Phase 1 | 完整档建档与独立方案审查：将打样分支重命名为 `feature/v3-celestial-hero`，归档压缩 v2 流水并同步更新 `AGENTS.md` 与 `docs/` 四份文档（守住 `pre-commit` 字符阈值），完成零背景子代理独立方案审查并提交文档基线 | 已自测 | `cea2f61`；五份治理文档已同步且 `pre-commit` 字符与 CRLF 自检通过；零背景独立方案审查（`8f52cd0d`，3高/5中/3低）全部核实并转入 Phase 2 逐条落实 |
 | Phase 2 | 代码收口、构建校验与阶段零背景审查 | 已自测 | `74b7426` + 审查修复 `e1e116e`；独立只读审查（`3fd5dc7e`，0高/2中/3低）闭环，`build.ps1` `BUILD_EXIT_CODE=0`，13 组临时目录负例/契约自测（未入库）全过，`site/` 零改动 |
 | Phase 3 | 完整档零背景接手测试与最终审查提示词交付 | 已自测 | 接手测试（`128e1340`）闭环，已补齐 `AGENTS.md` / `docs/decisions.md` 文档盲区并刷新本账本，标准化只读终审提示词已随回复交付 |
-| Phase 4 | Warren 亲手实测验收与授权上线 | 进行中 | `c6ac5f9` 已快进合并 `main` 并单次推送 `origin/main`（不换/不用候选头像，`site/` 零改动未重推）；线上主页、4 张 SVG、四路 `<picture>` 与门户均实测 HTTP 200，仅待 Warren 核验线上 A8 后收官 |
+| Phase 4 | Warren 亲手实测验收与授权上线 | 已实测通过 | `c6ac5f9` 已快进合并 `main` 并单次推送 `origin/main`（未换/不用头像，`site/` 零改动未重推）；2026-12-23 Warren 查看线上截图确认保持现状收官（桌面端 GitHub 原生外框限制已记入 `decisions.md`），v3 正式结项 |
 
 ## 2. 实测验收项状态（对应 `docs/acceptance.md`）
 （严格使用五档受控状态：`未做 / 进行中 / 已自测 / 已实测通过 / 有问题`；`已实测通过` 仅由 Warren 亲手实测确认后标记）
@@ -21,7 +21,7 @@
 | A5 | 全屏门户 20 万粒子静置与鼠标风吹手感 | 已实测通过 | v2 `1fc579a` + `e1e116e`（`git diff site/` 为空）；2026-12-23 Warren 确认通过 |
 | A6 | 交互门户窄屏降级与后台休眠保护 | 已实测通过 | v2 `1fc579a` + `e1e116e`（`760px` 切档/休眠/回退无损）；2026-12-23 Warren 确认通过 |
 | A7 | 唯一脚本构建与安全体积硬校验 | 已实测通过 | `e1e116e`；`build.ps1` `BUILD_EXIT_CODE=0`，13 组临时目录负例全过；2026-12-23 Warren 确认通过 |
-| A8 | 线上双端发布与一键跳转闭环 | 已自测 | 2026-12-23 `c6ac5f9` 推上 `origin/main`（未动头像与 `.github.io`）；实测主页、4 张 SVG 与 `etherealvoyage.github.io` 均 HTTP 200，GitHub 完整保留四路 `<source>` 且直通 `Pinned`；待 Warren 电脑/手机实测确认后标 `已实测通过` |
+| A8 | 线上双端发布与一键跳转闭环 | 已实测通过 | `c6ac5f9` 已推上 `origin/main`（未动头像与 `.github.io`），主页/4 张 SVG/门户均 HTTP 200 且四路 `<source>` 直通 `Pinned`；2026-12-23 Warren 查看线上实测后确认保持现状结项（注：GitHub 桌面端原生 `README.md` 外框属平台不可移除限制） |
 
 ## 3. 历史基线归档摘要
 - **v1 试验版封存基线（2026-12-15）**：单张 `900×340` 海浪小卡片试验版封存于 `feature/initial-profile` 分支 `dc3ffcb`（旧线上基线 `1288453`）；历史证伪禁令保留于 `docs/decisions.md` 第 2 节。
@@ -29,11 +29,12 @@
 - **v3 启动背景（2026-12-22）**：针对线上 Bento 下幅挤压原生 `Pinned` 首屏及 Hero 灰框黑底割裂感，Warren 看样拍板启动 v3 无框深空精装（一图到底四态 Hero + 全画幅天体场 + 离线候选头像，`site/sphere.js` 与粒子球核心不动）。
 
 ## 4. 交接段（供新对话或下一阶段直接接手）
-- **当前目标**：v3 已完成发布上线（`origin/main` = `c6ac5f9`），仅待 Warren 电脑/手机实测线上 A8 确认后标 `已实测通过` 收官。
+- **当前目标**：EtherealVoyage v3（主页无框深空精装）已全面结项——Phase 4 与 A1~A8 均由 Warren 确认收官，线上保持 `origin/main` `c6ac5f9`。
 - **已验证成果**：
-  1. **Phase 1~3（`cea2f61` / `74b7426` / `e1e116e` / `d2711b9`）**：治理建档、四态 Hero 收口、Phase 2 独立审查（`3fd5dc7e`）与接手测试（`128e1340`）闭环。
-  2. **本地验收与终审（`9e67fa1` / `c6ac5f9`）**：Warren 确认 A1~A7 通过；终审（`9a31ef4f`，0高/2中/4低）2 中危已修（4 低危暂缓记入 `decisions.md`），`build.ps1` `BUILD_EXIT_CODE=0`、7 组负例全过，`assets/`/`README.md`/`site/` 零变动。
-  3. **授权上线（`c6ac5f9` -> `origin/main`）**：已按 2026-12-23 授权快进合并并单次推送 `EtherealVoyage/EtherealVoyage`（不换/不用候选头像，`site/` 未改不重推 `.github.io`）；实测主页、`README.md`、4 张 SVG 与门户均 HTTP 200，GitHub 实景 HTML 保留全部 4 路 `<source>` 且直通 `Pinned`（无 Bento）。
-- **未完成项**：Warren 电脑/手机核验线上 A8（深浅主题主页 -> 门户 -> 返回）后收官（如需同时删除仓内 `preview/avatar-candidate.png` 需另行确认）。
-- **现场状态**：本地停在 `feature/v3-celestial-hero`（含本条 A8 已自测记账提交），`main` / `origin/main` 停在 `c6ac5f9`，工作区干净。
-- **红线**：未经 Warren 实测确认不得标 `已实测通过`；本次推送授权已用完，后续任何推送或删文件需另行授权。
+  1. **Phase 1~3（`cea2f61` / `74b7426` / `e1e116e` / `d2711b9`）**：完整档建档、四态 Hero SVG + 离线头像收口、Phase 2 独立审查（`3fd5dc7e`）与零背景接手测试（`128e1340`）闭环。
+  2. **终审与授权上线（`9e67fa1` / `c6ac5f9`）**：Warren 确认本地 A1~A7 通过；终审（`9a31ef4f`，0高/2中/4低）2 中危已修（4 低危暂缓记入 `decisions.md`），`build.ps1` `BUILD_EXIT_CODE=0`；已按授权快进合并并单次推送 `origin/main`（未换/不用头像，`site/` 零改动未重推 `.github.io`）；线上主页、4 张 SVG 与门户均 HTTP 200，四路 `<source>` 直通 `Pinned`（无 Bento）。
+  3. **线上复盘与结项**：2026-12-23 Warren 实测线上截图后确认不做进一步调整、保持现状收官；已将“GitHub 桌面端原生 `README.md` 外框不可移除”限制记入 `decisions.md` 供后续迭代参考。
+- **未完成项（后续维护指引）**：
+  - 无未完成项。后续如调整文案或构图，在 `feature/*` 分支修改 `data/config.json` 或 `scripts/render.mjs` 后运行 `pwsh -File scripts/build.ps1` 验证 `BUILD_EXIT_CODE=0`；如需清理仓内 `preview/avatar-candidate.png` 或再次推送线上，须获 Warren 当次明确授权。
+- **现场状态**：本次结项账本提交于本地 `feature/v3-celestial-hero`，`main` / `origin/main` 停在 `c6ac5f9`（线上运行产物已完全一致）；工作区干净，0 活跃子代理、0 后台任务。
+- **红线**：后续任何推送、改写 `main`、删除用户文件或新装依赖均需当次另行授权。

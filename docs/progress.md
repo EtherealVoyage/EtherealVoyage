@@ -7,7 +7,7 @@
 | Phase 1 | 完整档建档与独立方案审查：将打样分支重命名为 `feature/v3-celestial-hero`，归档压缩 v2 流水并同步更新 `AGENTS.md` 与 `docs/` 四份文档（守住 `pre-commit` 字符阈值），完成零背景子代理独立方案审查并提交文档基线 | 已自测 | `cea2f61`；五份治理文档已同步且 `pre-commit` 字符与 CRLF 自检通过；零背景独立方案审查（`8f52cd0d`，3高/5中/3低）全部核实并转入 Phase 2 逐条落实 |
 | Phase 2 | 代码收口、构建校验与阶段零背景审查 | 已自测 | `74b7426` + 审查修复 `e1e116e`；独立只读审查（`3fd5dc7e`，0高/2中/3低）闭环，`build.ps1` `BUILD_EXIT_CODE=0`，13 组临时目录负例/契约自测（未入库）全过，`site/` 零改动 |
 | Phase 3 | 完整档零背景接手测试与最终审查提示词交付 | 已自测 | 接手测试（`128e1340`）闭环，已补齐 `AGENTS.md` / `docs/decisions.md` 文档盲区并刷新本账本，标准化只读终审提示词已随回复交付 |
-| Phase 4 | Warren 亲手实测验收与授权上线 | 进行中 | 2026-12-23 Warren 确认本地 A1~A7 全部实测通过；待当次明确授权快进合并 `main` 并推送 `EtherealVoyage/EtherealVoyage` 后执行线上 A8 |
+| Phase 4 | Warren 亲手实测验收与授权上线 | 进行中 | 2026-12-23 Warren 确认 A1~A7 通过、终审（`9a31ef4f`，0高/2中/4低）2 中危已修，并明确授权合并 `main`、单次推送 `origin/main` 且不用候选头像 |
 
 ## 2. 实测验收项状态（对应 `docs/acceptance.md`）
 （严格使用五档受控状态：`未做 / 进行中 / 已自测 / 已实测通过 / 有问题`；`已实测通过` 仅由 Warren 亲手实测确认后标记）
@@ -21,7 +21,7 @@
 | A5 | 全屏门户 20 万粒子静置与鼠标风吹手感 | 已实测通过 | v2 `1fc579a` + `e1e116e`（`git diff site/` 为空）；2026-12-23 Warren 确认通过 |
 | A6 | 交互门户窄屏降级与后台休眠保护 | 已实测通过 | v2 `1fc579a` + `e1e116e`（`760px` 切档/休眠/回退无损）；2026-12-23 Warren 确认通过 |
 | A7 | 唯一脚本构建与安全体积硬校验 | 已实测通过 | `e1e116e`；`build.ps1` `BUILD_EXIT_CODE=0`，13 组临时目录负例全过；2026-12-23 Warren 确认通过 |
-| A8 | 线上双端发布与一键跳转闭环 | 未做 | 待 Warren 当次明确授权合并 `main` 与推送 `EtherealVoyage/EtherealVoyage` 后执行 |
+| A8 | 线上双端发布与一键跳转闭环 | 进行中 | 2026-12-23 获授权快进合并 `main` 并推送 `EtherealVoyage/EtherealVoyage`（不换头像、不用候选头像，`site/` 零改动无需重推 `.github.io`） |
 
 ## 3. 历史基线归档摘要
 - **v1 试验版封存基线（2026-12-15）**：单张 `900×340` 海浪小卡片试验版封存于 `feature/initial-profile` 分支 `dc3ffcb`（旧线上基线 `1288453`）；历史证伪禁令保留于 `docs/decisions.md` 第 2 节。
@@ -29,14 +29,12 @@
 - **v3 启动背景（2026-12-22）**：针对线上 Bento 下幅挤压原生 `Pinned` 首屏及 Hero 灰框黑底割裂感，Warren 看样拍板启动 v3 无框深空精装（一图到底四态 Hero + 全画幅天体场 + 离线候选头像，`site/sphere.js` 与粒子球核心不动）。
 
 ## 4. 交接段（供新对话或下一阶段直接接手）
-- **当前目标**：本地 A1~A7 已获 Warren 实测确认通过；Phase 4 **进行中**，等待 Warren 当次明确授权快进合并 `main` 并推送 `EtherealVoyage/EtherealVoyage` 上线。
+- **当前目标**：最终审查（`9a31ef4f`）2 项中危已修并复验；正在按 2026-12-23 授权快进合并 `main` 并单次推送 `EtherealVoyage/EtherealVoyage`，上线后待 Warren 核验线上 A8。
 - **已验证成果**：
-  1. **Phase 1（`cea2f61`）**：五份完整档治理文档建立并通过零背景方案审查（`8f52cd0d`）。
-  2. **Phase 2（`74b7426` + 修复 `e1e116e`）**：四态无框 Hero SVG、`preview/avatar-candidate.png`、`preview/index.html` 收口，零背景审查（`3fd5dc7e`）闭环，`build.ps1` `BUILD_EXIT_CODE=0`，13 组临时目录负例全过，`site/` 零改动。
-  3. **Phase 3（`d2711b9`）**：零背景接手测试（`128e1340`）闭环并补齐文档盲区，已交付标准化只读最终审查提示词。
-  4. **Phase 4 本地验收**：2026-12-23 Warren 确认 A1~A7 全部通过（`8928612` 为 `HEAD` 祖先，可 `--ff-only` 合并）。
-- **未完成项（待单次上线授权）**：
-  1. 获 Warren 当次明确授权后，将 `feature/v3-celestial-hero` 快进合并至 `main`，设 `ALLOW_PROFILE_PUSH=1` 单次推送 `origin/main`（`EtherealVoyage/EtherealVoyage`）；v3 未改 `site/`，无需重推 `.github.io` 仓，不自动替换线上头像。
-  2. 推送后由 Warren 用电脑和手机核验线上 A8（深浅主题主页 -> 门户 -> 返回）。
-- **现场状态**：分支 `feature/v3-celestial-hero`（代码 `e1e116e`，Phase 3 文档 `d2711b9`，本次 A1~A7 记账提交见 `git log -1`；`main`/`origin/main` 仍为 `8928612` 未触碰，零 `git push`）；工作区干净。
-- **红线**：未经 Warren 实测确认不得标 `已实测通过`；未经当次另行授权不得改动/合并 `main`、执行 `git push`、新装依赖或替换线上头像。
+  1. **Phase 1~3（`cea2f61` / `74b7426` / `e1e116e` / `d2711b9`）**：治理建档、四态 Hero + 离线头像收口、Phase 2 独立审查（`3fd5dc7e`）与零背景接手测试（`128e1340`）全部闭环。
+  2. **本地验收与终审闭环（`9e67fa1` + 本次修复提交）**：2026-12-23 Warren 确认 A1~A7 全部实测通过；异构只读终审（`9a31ef4f`，0高/2中/4低）查出的 `preview/index.html` `max-width: 1244→1266px` 与 `verify.mjs` `transform`/`class` 严格校验已修复（4 低危暂缓记入 `decisions.md`），`build.ps1` `BUILD_EXIT_CODE=0`，7 组临时目录负例全过，`assets/`、`README.md`、`site/` 零字节变动。
+- **未完成项**：
+  1. 执行 `main` 快进合并并单次推送 `origin/main`（`ALLOW_PROFILE_PUSH=1`），探测线上 HTTP 200；不替换线上头像、不使用候选头像；`site/` 零改动无需重推 `.github.io` 仓。
+  2. 推送后由 Warren 用电脑和手机实测线上 A8（深浅主题主页 -> 门户 -> 返回）确认收官。
+- **现场状态**：分支 `feature/v3-celestial-hero`，工作区将于本次提交后快进合并 `main` 并推送 `origin/main`（本次提交号见 `git log -1`）。
+- **红线**：未经 Warren 实测确认不得标 `已实测通过`；本次授权仅限当前单次合并推送 `origin/main`，后续推送需另行授权；不新装依赖、不替换线上头像。

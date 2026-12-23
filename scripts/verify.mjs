@@ -501,50 +501,69 @@ function inspectSphereParticles(content, budget = null) {
     if (tag.startsWith('<g')) {
       const top = stack[stack.length - 1];
       const next = { ...top };
-      const tfMatch = tag.match(/\btransform="([^"]*)"/i);
+      const tfMatch = tag.match(/\btransform\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
       if (tfMatch) {
-        const tf = tfMatch[1];
-        // 仅允许锚点层使用 translate(cx cy) + 可选单参数 rotate(deg) + scale(sx [sy])，
-        // 以及子纬度环使用垂直偏移 translate(0 ty)；其余函式（如 matrix/skew/三参 rotate）或逗号写法一律视为非法
-        let remaining = tf;
+        const tf = (tfMatch[1] ?? tfMatch[2] ?? '').trim();
         const enteredAnchorThisTag = top.cx === null;
-        const trRe = /translate\(\s*([+-]?[0-9.]+)\s+([+-]?[0-9.]+)\s*\)/gi;
-        let trCount = 0;
-        for (const trMatch of tf.matchAll(trRe)) {
-          trCount++;
-          const tx = Number(trMatch[1]);
-          const ty = Number(trMatch[2]);
-          if (next.cx === null) {
-            next.cx = tx;
-            next.cy = ty;
+        // 严格数字与顺序白名单：避免 `.` / `1.2.3` 产生 NaN 绕过边界比较，并强制锚点层为
+        // translate(cx cy) [rotate(deg)] [scale(sx [sy])]、子纬度环为 translate(0 ty) 或纯 scale(sx [sy])
+        const numPat = '[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)';
+        const anchorTfRe = new RegExp(
+          `^translate\\(\\s*(${numPat})\\s+(${numPat})\\s*\\)(?:\\s+rotate\\(\\s*(${numPat})\\s*\\))?(?:\\s+scale\\(\\s*(${numPat})(?:\\s+(${numPat}))?\\s*\\))?$`
+        );
+        const childTfRe = new RegExp(
+          `^(?:translate\\(\\s*(${numPat})\\s+(${numPat})\\s*\\))?(?:\\s*scale\\(\\s*(${numPat})(?:\\s+(${numPat}))?\\s*\\))?$`
+        );
+        if (enteredAnchorThisTag) {
+          const m = tf.match(anchorTfRe);
+          if (!m) {
+            next.invalidTransform = true;
+            invalidTransforms++;
           } else {
-            if (Math.abs(tx) > 1e-6) {
+            const cx = Number(m[1]);
+            const cy = Number(m[2]);
+            const rot = m[3] !== undefined ? Number(m[3]) : 0;
+            const sx = m[4] !== undefined ? Number(m[4]) : 1;
+            const sy = m[5] !== undefined ? Number(m[5]) : sx;
+            if (![cx, cy, rot, sx, sy].every(Number.isFinite)) {
               next.invalidTransform = true;
               invalidTransforms++;
+            } else {
+              next.cx = cx;
+              next.cy = cy;
+              next.sx *= sx;
+              next.sy *= sy;
             }
-            next.ty += ty;
           }
-        }
-        if (trCount > 1) {
-          next.invalidTransform = true;
-          invalidTransforms++;
-        }
-        remaining = remaining.replace(trRe, '');
-        if (enteredAnchorThisTag) {
-          const rotRe = /rotate\(\s*[+-]?[0-9.]+\s*\)/gi;
-          remaining = remaining.replace(rotRe, '');
-        }
-        const scRe = /scale\(\s*([+-]?[0-9.]+)(?:\s+([+-]?[0-9.]+))?\s*\)/gi;
-        for (const scMatch of tf.matchAll(scRe)) {
-          const sx = Number(scMatch[1]);
-          const sy = scMatch[2] !== undefined ? Number(scMatch[2]) : sx;
-          next.sx *= sx;
-          next.sy *= sy;
-        }
-        remaining = remaining.replace(scRe, '');
-        if (remaining.trim().length > 0) {
-          next.invalidTransform = true;
-          invalidTransforms++;
+        } else {
+          // 若同时存在 translate 与 scale，仅允许不含 translate 时缩放，或纯 translate(0 ty) 后接无缩放，
+          // 防止子层 translate(0 ty) scale(k) 让公式误用累乘后的 frame.sy
+          const m = tf.match(childTfRe);
+          const hasTr = m && m[1] !== undefined;
+          const hasSc = m && m[3] !== undefined;
+          if (!tf || !m || (hasTr && hasSc) || (hasSc && Math.abs(next.ty) > 1e-12)) {
+            next.invalidTransform = true;
+            invalidTransforms++;
+          } else if (hasTr) {
+            const tx = Number(m[1]);
+            const ty = Number(m[2]);
+            if (!Number.isFinite(tx) || !Number.isFinite(ty) || Math.abs(tx) > 1e-6) {
+              next.invalidTransform = true;
+              invalidTransforms++;
+            } else {
+              next.ty += ty;
+            }
+          } else if (hasSc) {
+            const sx = Number(m[3]);
+            const sy = m[4] !== undefined ? Number(m[4]) : sx;
+            if (!Number.isFinite(sx) || !Number.isFinite(sy)) {
+              next.invalidTransform = true;
+              invalidTransforms++;
+            } else {
+              next.sx *= sx;
+              next.sy *= sy;
+            }
+          }
         }
       }
       if (!tag.endsWith('/>')) stack.push(next);
@@ -559,8 +578,9 @@ function inspectSphereParticles(content, budget = null) {
     }
 
     const frame = stack[stack.length - 1];
-    const clsMatch = tag.match(/\bclass="([^"]*)"/i);
-    const halfStroke = clsMatch ? halfStrokes[clsMatch[1]] ?? 0 : 0;
+    const clsMatch = tag.match(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    const clsName = clsMatch ? clsMatch[1] ?? clsMatch[2] ?? '' : '';
+    const halfStroke = clsName ? halfStrokes[clsName] ?? 0 : 0;
     const validAnchor = !budget || (Math.abs((frame.cx ?? -1) - budget.cx) < 1e-6 && Math.abs((frame.cy ?? -1) - budget.cy) < 1e-6);
 
     let px = 0;

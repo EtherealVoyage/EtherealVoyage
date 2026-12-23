@@ -193,7 +193,7 @@
     }
 
     /* ==================== 模式 1：GitHub 个人主页整版实景模拟 ==================== */
-    /* 左右栏与边距合计 260 + 24 + 942 + 40 = 1266px，确保 border-box 下桌面宽版 README 内容区恰为 900px（1:1 渲染） */
+    /* 桌面端总宽 1266px = 左栏 260 + 间距 24 + 右栏 942 + 左右外边距 40，确保 border-box 下 README 内容区恰为 900px（1:1 渲染） */
     .gh-page {
       max-width: 1266px;
       margin: 0 auto;
@@ -232,7 +232,7 @@
       color: var(--muted);
     }
 
-    /* 参照真实 GitHub 桌面端左右分栏比例：左栏 260px 头像资料区 + 24px 间距 + 右栏 942px README 容器（扣除左右各 1px 边框与 20px 内边距后恰为 900px） */
+    /* align-items: start 防止左侧资料栏随右侧内容拉高；minmax(0, 942px) 允许窄于断点前自然收缩 */
     .gh-grid {
       display: grid;
       grid-template-columns: 260px minmax(0, 942px);
@@ -326,7 +326,7 @@
       text-decoration: underline;
     }
 
-    /* 右栏容器：深色模式下模拟 GitHub 主页 README 与底层无缝融为一体的无框呈现 */
+    /* 右栏纵向布局列：min-width: 0 防止网格子项被宽内容撑破 942px 列宽 */
     .gh-main-col {
       display: flex;
       flex-direction: column;
@@ -334,7 +334,7 @@
       min-width: 0;
     }
 
-    /* 右侧同名仓库特殊 README 容器：border-box 下左右各 1px 边框 + 20px 内边距（配右栏 942px），内容区恰为 900px，保证桌面宽版 SVG 1:1 零拉伸锐利呈现 */
+    /* 保留 GitHub 桌面端原生 README 外框；border-box 扣除左右 1px 边框与 20px 内边距后内容区恰为 900px，避免 SVG 缩放发虚 */
     .gh-readme-box {
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -453,7 +453,7 @@
       color: var(--muted);
     }
 
-    /* 保留最大 900px 主视觉容器宽度与纵向基础排版间距 */
+    /* 锁住桌面主视觉 900px 原生宽度上限，避免大屏容器拉伸 SVG 破坏 1:1 像素锐度 */
     .stage {
       width: 100%;
       max-width: 900px;

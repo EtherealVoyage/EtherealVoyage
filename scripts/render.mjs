@@ -82,7 +82,7 @@ export async function loadFonts() {
 const CUSTOM_GLYPHS = {
   '↗': {
     advance: 74,
-    // 实心东北向细箭头轮廓（y=0 为基线，大写顶线约 -73），随字重微调视觉平衡
+    // 实心东北向细箭头轮廓（y=0 为基线，大写顶线约 -73）；各字重共用同一静态轮廓，避免误以为会按 weight 动态变粗
     d: 'M18 -64L64 -64L64 -18L55.2 -18L55.2 -49L18.4 -12.2L12.2 -18.4L49 -55.2L18 -55.2Z',
   },
 };
@@ -234,7 +234,7 @@ const SPHERE_LAYOUT = {
 // 三层连续衔接的同心球壳（84% 集中于 0.942~1.0R 外壳以形成几何菲涅尔临边加密，16% 留给中内核填实纵深并保持球心深邃透黑）：
 // - 每层内所有纬度环共享同一自转周期，构成严格的三维刚体旋转 SO(3)，保证噪声团簇长时运行也绝不产生环间水平撕裂；
 // - 三层各自采用不同的自转轴倾角与非公度周期，叠加出柔和的多层立体交错漫游感；
-// - ringStep 按各层径向厚度在 22° 视点仰角下的屏幕投影带宽设定（外壳 2.75/1.85px 保证赤道投影重叠率宽版 1.50x / 窄版 1.29x，计入微粒线宽后均 >1.7x，中内核放宽步长控制 DOM 节点数）
+// - ringStep 按各层径向厚度在 22° 视点仰角下的屏幕投影带宽设定（外壳 2.75/1.85px 保证赤道投影重叠率宽版 1.50x / 窄版 1.24x，计入细点线宽 0.85/0.78px 后约 1.83x / 1.70x，中内核放宽步长控制 DOM 节点数）
 const SPHERE_SHELLS = [
   { key: 'sa', share: 0.84, rMin: 0.942, rMax: 1.0, axisDeg: -16, period: 96, bright: 0.11, stepWide: 2.75, stepNarrow: 1.85 },
   { key: 'sb', share: 0.11, rMin: 0.66, rMax: 0.945, axisDeg: 14, period: 148, bright: 0.06, stepWide: 8.5, stepNarrow: 5.5 },
@@ -476,7 +476,7 @@ function sparkPath(rOuter, rInner) {
 
 /**
  * 构建全画幅深空天体场：
- * 1. 同心星轨圆弧与精密刻度微标（以球心为锚点横跨 900px 画幅）；
+ * 1. 同心星轨圆弧与精密刻度微标（以球心为锚点横跨宽版 900px / 窄版 420px 画幅）；
  * 2. 大倾角椭圆轨道（前后半弧分置粒子球前后形成立体遮挡）+ 2~3 颗沿轨道巡航的香槟金/冰蓝流光微星；
  * 3. 左侧及全画幅 3 组错相呼吸闪烁背景星点（4s~7s）与 2~3 组极淡星座几何连线。
  */
@@ -955,6 +955,7 @@ export function renderHeroSvg(cfg, fonts, mode, theme = 'dark') {
       <stop offset="100%" stop-color="#020408" stop-opacity="0"/>
     </radialGradient>`;
 
+  // 浅色页黑曜石底板保留极细 #1e2533 内描边，防止纯白页面背景吃掉星点边缘（注释留在源码侧，避免写入 SVG 产物多占字节）
   const sceneBody = isDark
     ? `
   <circle cx="${sphere.cx}" cy="${sphere.cy}" r="${sphereAmbientR}" fill="url(#ambientSphere)"/>
@@ -980,7 +981,6 @@ export function renderHeroSvg(cfg, fonts, mode, theme = 'dark') {
     ${celestial.frontMarkup}
     <rect width="${W}" height="${H}" fill="url(#textShield)"/>
   </g>
-  <!-- 浅色页黑曜石底板保留极细内描边，防止纯白页面背景吃掉星点边缘 -->
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="${R}" fill="none" stroke="#1e2533" stroke-width="1"/>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ariaText)}">
@@ -1164,7 +1164,7 @@ export function renderAvatarPng(palette = {}) {
     }
   };
 
-  // 后半轨道
+  // 球后半弧须先于粒子球绘制，配合球前半弧形成立体环绕遮挡
   drawOrbitHalf(206, 56, -24, false, iceR, iceG, iceB, 0.24, 0.85);
   drawOrbitHalf(192, 68, 19, false, warmR, warmG, warmB, 0.14, 0.72);
 
@@ -1210,7 +1210,7 @@ export function renderAvatarPng(palette = {}) {
     splatGlow(rx, ry, 0.95, 198, 222, 255, 0.22 * lit);
   }
 
-  // 前半轨道
+  // 球前半弧置于粒子球与外晕之后，压住球体边缘以完成前后穿插
   drawOrbitHalf(206, 56, -24, true, Math.min(255, iceR + 10), Math.min(255, iceG + 9), iceB, 0.48, 0.92);
   drawOrbitHalf(192, 68, 19, true, warmR, warmG, warmB, 0.28, 0.78);
 
@@ -1229,7 +1229,7 @@ export function renderAvatarPng(palette = {}) {
   splatGlow(iceX, iceY, 5.8, iceR, iceG, iceB, 0.34);
   splatGlow(iceX, iceY, 1.9, 238, 246, 255, 0.9);
 
-  // 轻微色调映射回 8 位 RGB
+  // 线性硬裁剪至 [0, 255] 并取整回 8 位 RGB（未做色调映射曲线，高亮星核处直接饱和封顶以保锐利闪点）
   const rgb = Buffer.alloc(size * size * 3);
   for (let i = 0; i < rgb.length; i++) {
     const v = fb[i];

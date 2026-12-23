@@ -321,7 +321,6 @@
   
     <rect width="420" height="380" fill="url(#textShield)"/>
   </g>
-  <!-- 浅色页黑曜石底板保留极细内描边，防止纯白页面背景吃掉星点边缘 -->
   <rect x="0.5" y="0.5" width="419" height="379" rx="14" fill="none" stroke="#1e2533" stroke-width="1"/>
 
   

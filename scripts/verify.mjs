@@ -164,6 +164,7 @@ function stripCodeComments(jsText) {
       continue;
     }
 
+    // 模板字符串内遇到 ${...} 压入嵌套 code 栈并单独计数 braceDepth，防止对象字面量的 } 提前退出模板态导致漏扫代码
     if (ctxStack.length > 1) {
       if (ch === '{') {
         top.braceDepth++;
@@ -605,6 +606,7 @@ function inspectSphereParticles(content, budget = null) {
           continue;
         }
         const r = Math.hypot(px, pz);
+        // 整圈旋转下距离平方展开为 f(s) = ((sy²-sx²)r²)s² + (2sy²r·ty)s + (sx²r²+sy²ty²)，其中 s = sinθ ∈ [-1, 1]
         const a = (frame.sy * frame.sy - frame.sx * frame.sx) * r * r;
         const b = 2 * frame.sy * frame.sy * r * frame.ty;
         const c = frame.sx * frame.sx * r * r + frame.sy * frame.sy * frame.ty * frame.ty;
@@ -1409,7 +1411,6 @@ export async function verifyProject(rootUrl = ROOT) {
     errors.push(...fileErrors);
   }
 
-  // 核验本地候选星核头像 PNG 结构与规格
   const avatarSummary = await verifyAvatarPng(avatarPath, errors);
 
   // 核验 README.md 单幅四态 <picture> 严格顺序（先窄后宽）、兜底 <img> 黑曜石宽版及 portalUrl 超链接
@@ -1497,7 +1498,6 @@ export async function verifyProject(rootUrl = ROOT) {
     errors.push(`README.md 缺少包裹 Hero <picture> 且指向 portalUrl (${cfg.portalUrl || '未配置'}) 的 <a> 超链接`);
   }
 
-  // 校验 site/ 全屏交互门户与 preview/index.html 双模预览工作台
   const siteSummary = await verifySiteAndPreview(rootUrl, cfg, errors);
 
   return { errors, files, avatarSummary, siteSummary, assetsDir };

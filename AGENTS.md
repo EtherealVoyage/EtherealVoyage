@@ -10,9 +10,9 @@
 - 治理档位：完整档（`AGENTS.md` + `docs/requirements.md` + `docs/acceptance.md` + `docs/decisions.md` + `docs/progress.md`）
 
 ## 3. 构建、验证与环境（只调脚本，不手敲裸命令）
-- 唯一构建与验证脚本：`pwsh -File scripts/build.ps1`（串联渲染与 SVG/候选头像/静态页结构、禁区、体积自动校验，最后一行固定输出 `BUILD_EXIT_CODE=0` 并打印产物更新时间）
-- 本地预览：浏览器直接双击打开 `preview/index.html`（双模工作台：对照 GitHub 深浅色/宽窄屏无框主视觉、配套头像开关、原生 `Pinned` 首屏比例与全屏粒子交互页）或 `site/index.html`
-- 专用工具路径：`.git/hooks/` 调用本机 Python 3.14（`C:\Users\Administrator\AppData\Local\Python\pythoncore-3.14-64\python.exe`，用于分支保护与文档字数检查，勿删改）
+- 唯一构建与验证脚本：`pwsh -File scripts/build.ps1`（须保留 UTF-8 with BOM 与纯 CRLF；依赖 Node ESM/`node:zlib` 与 `npm ci` 安装的本地 `devDependencies`；串联渲染与校验，末尾固定输出 `BUILD_EXIT_CODE=0` 并打印产物更新时间）。渲染写入范围：`scripts/render.mjs` 清空重建 `assets/`、重写 `README.md` 与 `preview/avatar-candidate.png`、同步 `site/index.html` 与 `site/style.css` 的 `CONFIG_*` 锚点块（勿删锚点），`site/sphere.js` 与 `preview/index.html` 仅非 CRLF 时重写换行；`scripts/verify.mjs` 亦导出 `verifyProject` 供临时目录负例测试。
+- 本地预览：浏览器直接双击打开 `preview/index.html`（强依赖同仓相对路径，勿单独拷出；双模工作台对照深浅色/宽窄屏无框主视觉、配套头像开关、原生 `Pinned` 首屏比例与全屏粒子交互页）或 `site/index.html`。
+- 专用工具与 Git 钩子：`scripts/hooks/{pre-commit,pre-push}.py` 需接入未跟踪的 `.git/hooks/` 并调用本机 Python 3.14（`C:\Users\Administrator\AppData\Local\Python\pythoncore-3.14-64\python.exe`）生效；`pre-commit` 禁止主分支提交并检查字符上限（`AGENTS.md <= 4000`、`docs/progress.md <= 5000`、`docs/decisions.md <= 8000`，按 CRLF 折 `\n` 计）；`pre-push` 默认拦截推送，获当次授权后设 `ALLOW_PROFILE_PUSH=1` 单次放行。
 
 ## 4. 护栏与询问边界（Guardrails）
 - 绿灯连续推进：在 `feature/*` 分支内按当前获批阶段修改配置、渲染与校验脚本、预览页及文档，运行 `pwsh -File scripts/build.ps1`，更新 `docs/progress.md`，达到当前阶段完成标准并拿到客观证据后汇报；当次明确限定只做某一步时，做完指定动作即停。

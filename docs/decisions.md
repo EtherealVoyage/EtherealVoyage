@@ -20,14 +20,14 @@
 - **原因（Why）**：核心粒子运算与渲染仅 4 段 GLSL 着色器，原生实现省去上百兆前端打包依赖树，同时避开 Chromium/Edge 在 `file://` 本地协议下对 `<script type="module">` 与 `fetch()` 的 CORS 拦截，确保双击本地 HTML 直接秒开。
 
 ### D4 · 构建期使用 `opentype.js` 离线将文字转为 `<path>` 矢量轮廓
-- **结论**：使用 v2 已获批安装的本地 `devDependencies`（`opentype.js` 与 `@fontsource/inter` 静态 `.woff`；注意 `opentype.js` 不支持 `.woff2`，且须用逐字 `charToGlyph` + `getKerningValue` 绕开 Inter v4 的 GSUB LookupType 6 Format 2 解析报错），在 `scripts/render.mjs` 生成 SVG 时将署名、格言与胶囊文案归一化去重为 `<defs><path>` + `<use>` 轮廓并补齐手工 `↗` 矢量字形，根节点保留 `<title>` 与 `aria-label`。
+- **结论**：使用 v2 已获批安装的本地 `devDependencies`（`opentype.js` 与 `@fontsource/inter` 静态 `.woff`；注意 `opentype.js` 不支持 `.woff2`，且须用逐字 `charToGlyph` + `getKerningValue` 绕开 `@fontsource/inter` 5.x 内置 Inter v4 字体的 GSUB LookupType 6 Format 2 解析报错），在 `scripts/render.mjs` 生成 SVG 时将署名、格言与胶囊文案归一化去重为 `<defs><path>` + `<use>` 轮廓并补齐手工 `↗` 矢量字形，根节点保留 `<title>` 与 `aria-label`。
 - **原因（Why）**：GitHub SVG 沙箱拦截一切 `@import` 与外链网络字体；离线转曲在保持线上产物零依赖的同时彻底消除跨操作系统默认字体差异。
 
 ### D5 · 【已由 v3 D7 废止替代】v2 双幅 Bento 自绘 SVG 排版
 - **历史结论与废止说明**：v2 曾用第二幅纯黑圆角 SVG（`bento-wide/narrow.svg`）承载个人定位舱与作品展舱以规避 GitHub `<table>` 样式清洗；2026-12-22 上线复盘后已由 D7 正式废止，相关渲染函数与配置项全部移除。
 
 ### D6 · 单一仓库开发构建 + 双仓分工部署
-- **结论**：主页产物与 `site/` 门户源码统一在当前仓库维护并由 `scripts/build.ps1` 一键校验；获授权上线时主页推送 `EtherealVoyage/EtherealVoyage`，`site/` 仅在有改动时同步推送 `EtherealVoyage/EtherealVoyage.github.io`（v3 未改动 `site/`，无需重推门户仓）。
+- **结论**：主页产物与 `site/` 门户源码统一在当前仓库（`origin`：`https://github.com/EtherealVoyage/EtherealVoyage.git`）维护并由 `scripts/build.ps1` 一键校验；获授权上线时全仓快进合并 `main` 并推送主页仓，`site/` 仅在有改动时将其 3 文件同步至公开仓库 `EtherealVoyage/EtherealVoyage.github.io` 启用 Pages（v3 未改动 `site/`，无需重推门户仓）。配置说明：`data/config.json` 中 `palette.accentWarm` 仅用于 Hero SVG 天体场与候选头像 PNG，不写入 `site/style.css`。
 - **原因（Why）**：单仓管理避免跨目录切换，一条构建脚本与一个 `preview/index.html` 即可同时验证双端契约一致性。
 
 ### D7 · 废除 Bento 画幅与一切附加收尾条，采用“一图到底”释放原生 `Pinned` 首屏（2026-12-22）
